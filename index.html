@@ -721,6 +721,7 @@ async function buildPublicZip(){
     if(fail)setTimeout(()=>toast(`사진 ${fail}장은 넣지 못했어요`),2800);
   }catch(e){console.error(e);toast("공개용 파일을 만들지 못했어요")}finally{exporting=false}
 }
+window.__buildPublicDoc=()=>buildPublicDoc();window.__publicImgIds=()=>[...new Set(publicData().products.flatMap(p=>(p.imgs&&p.imgs.length?p.imgs:[p.img]).filter(Boolean)))].filter(i=>!i.startsWith("data:"));
 function buildDoc(){
   const json=JSON.stringify(DATA).replace(/</g,"\\u003c");
   return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET+'</style></head><body>'+
