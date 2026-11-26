@@ -106,6 +106,8 @@ a.btn.primary{color:var(--accent-ink)}
 .fee .inp{width:80px;text-align:right;padding:4px 8px}
 .fg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .steps{display:flex;flex-wrap:wrap;gap:4px}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.modal.nudge{animation:nudge .25s ease}
 .crow2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,1.3fr) 110px 110px;gap:10px;align-items:center;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
 .crow2:hover{background:var(--sunk)}.crow2.ohead{border-top:0;cursor:default;font-size:12px;color:var(--muted);background:var(--sunk);padding-block:7px}
 @media (max-width:900px){.crow2{grid-template-columns:minmax(0,1fr) auto}.crow2.ohead{display:none}.crow2>span:nth-child(3){display:none}}
@@ -1162,7 +1164,8 @@ document.addEventListener("click",e=>{
     case "edit":openEdit(id);break;
     case "import":openImport();break;
     case "company":openCompany();break;
-    case "modal-close":case "modal-bg":closeModal();break;
+    case "modal-close":closeModal();break;
+    case "modal-bg":if(document.querySelector(".modal input:not([type=checkbox]):not([type=file]),.modal textarea,.modal select")){const m=document.querySelector(".modal");if(m){m.classList.remove("nudge");void m.offsetWidth;m.classList.add("nudge")}toast("입력 중인 창은 [닫기]나 [취소]를 눌러 닫아 주세요");break}closeModal();break;
     case "apply":applyEdit();break;
     case "img-del":editing.imgs.splice(+el.dataset.i,1);renderImgs();break;
     case "img-main":{const k=+el.dataset.i;editing.imgs.unshift(editing.imgs.splice(k,1)[0]);renderImgs();break}
@@ -1211,7 +1214,7 @@ document.addEventListener("change",e=>{const t=e.target;if(!t.dataset||!(t.datas
       if(ns<base)c.supplyBase=base;else delete c.supplyBase;
       if(ns!==old){p.supply=ns;changed();setTimeout(()=>toast(ns<old?`블러블러 판매가에 맞춰 공급가를 ${won(old)} → ${won(ns)}으로 내렸어요. 저장을 눌러 주세요`:`${v?"블러블러 판매가가 올라서":"블러블러 판매가를 지워서"} 공급가를 ${won(old)} → ${won(ns)}으로 되돌렸어요. 저장을 눌러 주세요`),400)}}}
   ADMIN.costs={...ADMIN.costs,[id]:c};saveAdmin("costs",{items:ADMIN.costs}).then(()=>toast(k==="low"?"최저가를 저장했어요":"판매가를 저장했어요")).catch(()=>{});k==="my"?render():renderResults();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("modal-root").innerHTML)closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("modal-root").innerHTML&&!document.querySelector(".modal input:not([type=checkbox]):not([type=file]),.modal textarea,.modal select"))closeModal()});
 
 /* ===== 관리자: 수주·발주 관리 — 데이터는 admin/erp/* (관리자만 읽기·쓰기), 거래처 화면에는 나오지 않음 ===== */
 const BIZ=["용화","지에스엠"];
@@ -1232,8 +1235,8 @@ function stBadges(o){if(oCancel(o))return stBadge("취소");const f=oFlags(o),m=
 const BUY_SRC=["매장","리저브","외부채널","본사온라인스토어","무신사","이마트몰","지마켓","카카오톡","쿠팡","스탠리공식몰","재고","기타"];
 const BUYST=["미발주","발주","입고","해당없음"];
 const ERP={orders:[],clients:[],ready:false,err:""};
-const CL_FIELDS=[["company","회사명"],["bizNo","사업자등록번호"],["ceo","대표자"],["person","담당자"],["phone","연락처"],["email","거래명세서 메일"],["taxEmail","세금계산서 메일"],["address","소재지"],["memo","메모"]];
-const ORDER_CL_KEYS=["company","person","phone","email","taxEmail","address"];
+const CL_FIELDS=[["company","회사명"],["bizNo","사업자등록번호"],["ceo","대표자"],["tel","회사 전화"],["person","담당자"],["phone","담당자 휴대폰"],["email","거래명세서 메일"],["taxEmail","세금계산서 메일"],["address","소재지"],["memo","메모"]];
+const ORDER_CL_KEYS=["company","tel","person","phone","email","taxEmail","address"];
 let clDoc=undefined;
 const clientId=name=>{let x=5381;for(const ch of String(name).trim())x=((x<<5)+x+ch.codePointAt(0))>>>0;return "c"+x.toString(36)};
 ui.view="catalog";ui.erp={tab:"list",st:"진행 중",biz:"전체",q:""};
@@ -1267,7 +1270,7 @@ function newOrderNo(biz,date){const pre=(biz==="지에스엠"?"G":"Y")+String(da
   const used=ERP.orders.map(o=>o.no||"").filter(n=>n.startsWith(pre)).map(n=>parseInt(n.split("-")[1])||0);
   return `${pre}-${pad2((used.length?Math.max(...used):0)+1)}`}
 function blankOrder(){return {id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),no:"",biz:"용화",status:"",flags:{},cancel:false,date:todayStr(),due:"",
-  client:{company:"",person:"",phone:"",email:"",taxEmail:"",address:""},lines:[],fee:{laser:FEE.laser,wrap:FEE.wrap},paid:0,memo:"",createdAt:new Date().toISOString()}}
+  client:{company:"",tel:"",person:"",phone:"",email:"",taxEmail:"",address:""},lines:[],fee:{laser:FEE.laser,wrap:FEE.wrap},paid:0,memo:"",createdAt:new Date().toISOString()}}
 function lineFromProduct(p,qty){const c=costOf(p);return {pid:p.id,no:p.no||"",name:p.name,spec:p.spec||"",qty:qty||1,price:p.supply||0,laser:0,wrap:0,
   src:BUY_SRC.includes(c.src)?c.src:(p.brand==="스탠리"?"무신사":"매장"),cost:c.cost||0,buy:"미발주"}}
 function erpOpen(o){erpDraft=JSON.parse(JSON.stringify(o));if(!erpDraft.lines.length)erpDraft.lines.push({pid:"",no:"",name:"",spec:"",qty:1,price:0,laser:0,wrap:0,src:"매장",cost:0,buy:"미발주"});erpDirty=false;render();window.scrollTo(0,0)}
@@ -1365,7 +1368,8 @@ function erpEditHtml(){const o=erpDraft,c=o.client,k=oCalc(o),cl=clients();
   <section class="ecard"><div class="h2row"><h2>거래처</h2><span class="sp"></span><button class="btn sm" data-act="erp-cl-pick">저장된 거래처 불러오기</button><label class="checkline small-check"><input type="checkbox" data-ef-keep="1" ${o.keepClient===false?"":"checked"}> 저장할 때 거래처 목록에도 저장</label></div><div class="fg">
     <div class="field"><label>회사명</label>${inp("client.company",c.company,'list="erp-clients" autocomplete="off"')}<datalist id="erp-clients">${[...cl.keys()].map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
     <div class="field"><label>담당자</label>${inp("client.person",c.person)}</div>
-    <div class="field"><label>연락처</label>${inp("client.phone",c.phone,'type="tel"')}</div>
+    <div class="field"><label>회사 전화</label>${inp("client.tel",c.tel,'type="tel" inputmode="tel"')}</div>
+    <div class="field"><label>담당자 휴대폰</label>${inp("client.phone",c.phone,'type="tel" inputmode="tel"')}</div>
     <div class="field"><label>거래명세서 메일</label>${inp("client.email",c.email,'type="email"')}</div>
     <div class="field"><label>세금계산서 메일</label>${inp("client.taxEmail",c.taxEmail,'type="email"')}</div>
     <div class="field"><label>배송지</label>${inp("client.address",c.address)}</div></div></section>
@@ -1399,7 +1403,13 @@ function erpRefresh(i){const o=erpDraft;if(i!==undefined){const l=o.lines[i],el=
   else o.lines.forEach((_,j)=>erpRefresh(j));
   const t=document.getElementById("erp-tot");if(t)t.innerHTML=erpTotHtml(oCalc(o));const d=document.getElementById("erp-dirty");if(d)d.textContent="저장하지 않은 변경이 있어요"}
 function setPath(obj,path,v){const ks=path.split(".");let x=obj;ks.slice(0,-1).forEach(k=>{x=x[k]=x[k]||{}});x[ks[ks.length-1]]=v}
+function fmtTel(v){const d=String(v).replace(/\D/g,"").slice(0,12);if(!d)return "";
+  if(/^02/.test(d))return d.length<=2?d:d.length<=5?`02-${d.slice(2)}`:d.length<=9?`02-${d.slice(2,d.length-4)}-${d.slice(-4)}`:`02-${d.slice(2,6)}-${d.slice(6,10)}`;
+  if(/^1[5-9]\d{2}/.test(d)&&d.length<=8)return d.length<=4?d:`${d.slice(0,4)}-${d.slice(4)}`;
+  if(d.length<=3)return d;if(d.length<=7)return `${d.slice(0,3)}-${d.slice(3)}`;if(d.length<=11)return `${d.slice(0,3)}-${d.slice(3,d.length-4)}-${d.slice(-4)}`;return `${d.slice(0,4)}-${d.slice(4,8)}-${d.slice(8)}`}
 function erpInput(t){
+  if(t.id==="cl-tel"||t.id==="cl-phone"||t.dataset.ef==="client.tel"||t.dataset.ef==="client.phone"){const f=fmtTel(t.value);if(t.value!==f)t.value=f;if(!t.dataset.ef)return true}
+  if(t.id==="cl-bizNo"||t.id==="f-bizno"){const d=t.value.replace(/\D/g,"").slice(0,10);const f=d.length>5?`${d.slice(0,3)}-${d.slice(3,5)}-${d.slice(5)}`:d.length>3?`${d.slice(0,3)}-${d.slice(3)}`:d;if(t.value!==f)t.value=f;return true}
   if(t.id==="clp-q"){const l=document.getElementById("clp-list");if(l)l.innerHTML=clPickRows(t.value);return true}
   if(t.dataset.efKeep&&erpDraft){erpDraft.keepClient=t.checked;return true}
   if(t.dataset.erpf==="cq"){ui.erp.cq=t.value;const l=document.getElementById("erp-cl-list");if(l)l.innerHTML=clListHtml();return true}
@@ -1416,7 +1426,7 @@ function erpChange(t){
     if(p){const nl=lineFromProduct(p,n0(l.qty)||1);nl.laser=l.laser;nl.wrap=l.wrap;nl.buy=l.buy||"미발주";erpDraft.lines[i]=nl;render();
       setTimeout(()=>{const q=document.querySelector(`[data-li="${i}"][data-lf="qty"]`);if(q){q.focus();q.select()}},0);if(!nl.cost)toast("이 상품은 매입원가가 아직 없어요. 매입단가를 직접 넣어 주세요")}
     else{const wasProd=!!l.pid;l.pid="";l.no="";l.name=v;l.spec="";if(v&&(wasProd||(!n0(l.cost)&&(l.buy||"미발주")==="미발주"))){l.buy="해당없음";l.src="기타";erpDirty=true;render();toast("목록에 없는 품목이라 매입 '해당없음'으로 뒀어요. 사서 보내는 상품이면 바꿔 주세요");return}}erpDirty=true;erpRefresh(i);return}
-  if(t.dataset.ef==="client.company"){const c=clients().get(t.value.trim());if(c){const cur=erpDraft.client;["person","phone","email","taxEmail","address"].forEach(k=>{if(!cur[k])cur[k]=c[k]||""});render();toast("지난 거래 정보로 거래처 칸을 채웠어요")}}
+  if(t.dataset.ef==="client.company"){const c=clients().get(t.value.trim());if(c){const cur=erpDraft.client;["tel","person","phone","email","taxEmail","address"].forEach(k=>{if(!cur[k])cur[k]=c[k]||""});render();toast("지난 거래 정보로 거래처 칸을 채웠어요")}}
 }
 async function erpSave(o,quiet){
   if(!db){toast("관리자 저장소에 연결되지 않았어요");return false}
@@ -1467,9 +1477,9 @@ function erpClientsHtml(){return `<div class="bar"><input class="search" type="s
 function clListHtml(){const q=String(ui.erp.cq||"").trim().toLowerCase();
   const L=ERP.clients.filter(c=>!q||[c.company,c.person,c.phone,c.email].join(" ").toLowerCase().includes(q));
   return !L.length?`<div class="empty"><strong>${ERP.clients.length?"검색 결과가 없어요":"저장된 거래처가 없어요"}</strong>${ERP.clients.length?"":"[거래처 추가]를 누르거나, 수주를 저장하면 거래처가 자동으로 저장돼요."}</div>`:
-  `<div class="olist"><div class="crow2 ohead"><span>회사명</span><span>담당자 · 연락처</span><span>메일</span><span class="r">거래</span><span class="r">미수금</span></div>
+  `<div class="olist"><div class="crow2 ohead"><span>회사명</span><span>담당자 · 전화</span><span>메일</span><span class="r">거래</span><span class="r">미수금</span></div>
   ${L.map(c=>{const s=clientStats(c.company);return `<button class="crow2" data-act="erp-cl-edit" data-id="${esc(c.id)}"><span><b>${esc(c.company)}</b>${c.bizDoc?` <span class="dtag">등록증</span>`:""}${c.bizNo?`<span class="dim small mono">${esc(c.bizNo)}</span>`:""}${c.address?`<span class="dim small ell">${esc(c.address)}</span>`:""}</span>
-    <span>${esc(c.person||"-")}<span class="dim small">${esc(c.phone||"")}</span></span><span class="ell small">${esc(c.email||"-")}${c.taxEmail&&c.taxEmail!==c.email?`<span class="dim small">계산서 ${esc(c.taxEmail)}</span>`:""}</span>
+    <span>${esc(c.person||"-")}<span class="dim small">${esc([c.phone,c.tel].filter(Boolean).join(" · "))}</span></span><span class="ell small">${esc(c.email||"-")}${c.taxEmail&&c.taxEmail!==c.email?`<span class="dim small">계산서 ${esc(c.taxEmail)}</span>`:""}</span>
     <span class="r mono">${s.n}건<span class="dim small">${won(s.sale)||"0원"}</span></span><span class="r mono ${s.unpaid?"neg":"dim"}">${won(s.unpaid)||"0원"}</span></button>`}).join("")}</div>`}
 function bizDocHtml(d,id){if(!d)return `<label class="docup"><input type="file" id="cl-file" accept="image/*,application/pdf" hidden><span class="btn sm">파일 선택</span><span class="dim small">사진(JPG·PNG) 또는 PDF</span></label>`;
   const img=/^image\//.test(d.type||"");
@@ -1489,7 +1499,7 @@ async function uploadBizDoc(file){
   catch(e){toast("파일을 올리지 못했어요"+(e&&e.code?` (${e.code})`:""))}}
 let clEditId="";
 function openClientEdit(id){const c=ERP.clients.find(x=>x.id===id)||{};clDoc=undefined;clEditId=id||"";
-  modal(c.company?"거래처 수정":"거래처 추가",`<div class="fg">${CL_FIELDS.map(([k,l])=>`<div class="field${k==="address"||k==="memo"?" wide":""}"><label for="cl-${k}">${l}${k==="company"?' <span class="req">*</span>':""}</label>${k==="memo"?`<textarea class="inp" id="cl-${k}" rows="2">${esc(c[k]||"")}</textarea>`:`<input class="inp" id="cl-${k}" value="${esc(c[k]||"")}">`}</div>`).join("")}</div>
+  modal(c.company?"거래처 수정":"거래처 추가",`<div class="fg">${CL_FIELDS.map(([k,l])=>`<div class="field${k==="address"||k==="memo"?" wide":""}"><label for="cl-${k}">${l}${k==="company"?' <span class="req">*</span>':""}</label>${k==="memo"?`<textarea class="inp" id="cl-${k}" rows="2">${esc(c[k]||"")}</textarea>`:`<input class="inp" id="cl-${k}" value="${esc(c[k]||"")}"${k==="tel"||k==="phone"?' type="tel" inputmode="tel"':""}${k==="bizNo"?' inputmode="numeric" placeholder="000-00-00000" maxlength="12"':""}>`}</div>`).join("")}</div>
     <div class="field"><label>사업자등록증</label><div id="cl-docbox">${bizDocHtml(c.bizDoc,c.id)}</div></div>
     ${c.company?`<p class="hint" style="margin:0">회사명을 바꾸면 새 거래처로 저장돼요. 기존 수주의 거래처 이름은 바뀌지 않아요.</p>`:""}`,
     `${c.id?`<button class="btn danger" data-act="erp-cl-del" data-id="${esc(c.id)}">삭제</button>`:""}<span class="sp"></span><button class="btn" data-act="modal-close">취소</button><button class="btn primary" data-act="erp-cl-save" data-id="${esc(c.id||"")}">저장</button>`)}
@@ -1498,12 +1508,12 @@ function openClientPick(){
   modal("거래처 불러오기",L.length?`<input class="inp" id="clp-q" placeholder="회사명·담당자 검색" autocomplete="off"><div class="clpick" id="clp-list">${clPickRows("")}</div>`:`<p style="margin:0">저장된 거래처가 아직 없어요. 수주를 저장하면 거래처가 자동으로 목록에 들어가요.</p>`,
     `<span class="sp"></span><button class="btn" data-act="modal-close">닫기</button>`);
   setTimeout(()=>{const q=document.getElementById("clp-q");if(q)q.focus()},0)}
-function clPickRows(q){q=q.trim().toLowerCase();return ERP.clients.filter(c=>!q||[c.company,c.person,c.phone].join(" ").toLowerCase().includes(q)).map(c=>`<button class="clp" data-act="erp-cl-use" data-id="${esc(c.id)}"><b>${esc(c.company)}</b><span class="dim">${esc([c.person,c.phone].filter(Boolean).join(" · "))}</span></button>`).join("")||`<p class="dim" style="margin:6px 0">검색 결과가 없어요</p>`}
+function clPickRows(q){q=q.trim().toLowerCase();return ERP.clients.filter(c=>!q||[c.company,c.person,c.phone].join(" ").toLowerCase().includes(q)).map(c=>`<button class="clp" data-act="erp-cl-use" data-id="${esc(c.id)}"><b>${esc(c.company)}</b><span class="dim">${esc([c.person,c.phone||c.tel].filter(Boolean).join(" · "))}</span></button>`).join("")||`<p class="dim" style="margin:6px 0">검색 결과가 없어요</p>`}
 function erpClick(a,el){
   switch(a){
     case "erp-cl-pick":openClientPick();break;
     case "erp-cl-back":{const keep=clDoc;openClientEdit(clEditId);clDoc=keep;if(keep!==undefined){const b=document.getElementById("cl-docbox");if(b)b.innerHTML=bizDocHtml(keep,clEditId)}break}
-    case "erp-cl-use":{const c=ERP.clients.find(x=>x.id===el.dataset.id);if(c&&erpDraft){erpDraft.client={company:c.company||"",person:c.person||"",phone:c.phone||"",email:c.email||"",taxEmail:c.taxEmail||"",address:c.address||""};erpDirty=true;closeModal();render();toast(`${c.company} 정보를 불러왔어요`)}break}
+    case "erp-cl-use":{const c=ERP.clients.find(x=>x.id===el.dataset.id);if(c&&erpDraft){erpDraft.client={company:c.company||"",tel:c.tel||"",person:c.person||"",phone:c.phone||"",email:c.email||"",taxEmail:c.taxEmail||"",address:c.address||""};erpDirty=true;closeModal();render();toast(`${c.company} 정보를 불러왔어요`)}break}
     case "erp-cl-edit":openClientEdit(el.dataset.id);break;
     case "erp-cl-save":{const v=k=>(document.getElementById("cl-"+k)||{}).value||"";const c={};CL_FIELDS.forEach(([k])=>c[k]=v(k).trim());
       if(!c.company){toast("회사명을 입력해 주세요");return}
