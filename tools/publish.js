@@ -18,7 +18,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
   if(doc.includes('rate:85')){console.error('관리자 기준값 포함 의심');process.exit(1)}
   for(const bad of ['supplyBase','myPending','"hidden":true','"manual"','"src"']){if(m[1].includes(bad)){console.error('관리자 정보 포함 의심: '+bad);process.exit(1)}}
   // 허용된 항목만 공개: 처음 보는 항목이 생기면 올리지 않고 멈춘다(관리자 정보가 새로 섞였을 가능성)
-  const ALLOW={top:["company","updatedAt","products","categories","brandOrder","notices"],
+  const ALLOW={top:["opts","company","updatedAt","products","categories","brandOrder","notices"],
     company:["bankName","bankAcct","bankHolder","seal","name","person","phone","email","kakao","notice","ceo","bizNo","address","bizType","bizItem","quoteDays"],
     product:["id","brand","name","spec","list","supply","img","imgs","colors","laser","laserNote","print","printNote","note","cat","mat","no","ask","hidden"]};
   const extra=[...Object.keys(data).filter(k=>!ALLOW.top.includes(k)).map(k=>'최상위.'+k),...Object.keys(data.company||{}).filter(k=>!ALLOW.company.includes(k)).map(k=>'회사.'+k),
