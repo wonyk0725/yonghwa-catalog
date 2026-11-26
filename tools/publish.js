@@ -17,6 +17,13 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
   // 관리자 전용 값이 섞이지 않았는지 마지막으로 확인
   if(doc.includes('rate:85')){console.error('관리자 기준값 포함 의심');process.exit(1)}
   for(const bad of ['supplyBase','myPending','"hidden":true','"manual"','"src"']){if(m[1].includes(bad)){console.error('관리자 정보 포함 의심: '+bad);process.exit(1)}}
+  // 허용된 항목만 공개: 처음 보는 항목이 생기면 올리지 않고 멈춘다(관리자 정보가 새로 섞였을 가능성)
+  const ALLOW={top:["company","updatedAt","products","categories","brandOrder","notices"],
+    company:["name","person","phone","email","kakao","notice","ceo","bizNo","address","bizType","bizItem","quoteDays"],
+    product:["id","brand","name","spec","list","supply","img","imgs","colors","laser","laserNote","print","printNote","note","cat","mat","no","ask","hidden"]};
+  const extra=[...Object.keys(data).filter(k=>!ALLOW.top.includes(k)).map(k=>'최상위.'+k),...Object.keys(data.company||{}).filter(k=>!ALLOW.company.includes(k)).map(k=>'회사.'+k),
+    ...[...new Set(data.products.flatMap(p=>Object.keys(p)))].filter(k=>!ALLOW.product.includes(k)).map(k=>'상품.'+k)];
+  if(extra.length){console.error('허용 목록에 없는 항목이 있어 중단: '+extra.join(', ')+' — 공개해도 되는 항목인지 사용자에게 확인 후 ALLOW에 추가');process.exit(1)}
   fs.writeFileSync(path.join(repo,'index.html'),doc);
   const imgDir=path.join(repo,'img');fs.mkdirSync(imgDir,{recursive:true});
   const have=new Set(fs.readdirSync(imgDir).filter(f=>f.endsWith('.jpg')).map(f=>f.slice(0,-4)));
