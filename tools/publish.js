@@ -1,16 +1,22 @@
 // 관리자 상품리스트(claude.ai 아티팩트) HTML에서 공개용 index.html을 만들고, 필요한 사진 목록을 확인한다.
-// 사용: node tools/publish.js <아티팩트 HTML 경로> <저장소 경로>
+// 사용: node tools/publish.js <아티팩트 HTML 경로> <저장소 경로> <catalog.json 경로>
+//  catalog.json = 아티팩트 데이터베이스 admin/catalog 문서(상품리스트 원본). HTML 안의 상품 데이터는 예전 사본일 수 있어서 이것으로 바꿔 끼운다.
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 (async()=>{
-  const [src,repo]=process.argv.slice(2);
-  if(!src||!repo){console.error('usage: node tools/publish.js <artifact.html> <repo>');process.exit(2)}
-  const html=fs.readFileSync(src,'utf8');
+  const [src,repo,cat]=process.argv.slice(2);
+  if(!src||!repo||!cat){console.error('usage: node tools/publish.js <artifact.html> <repo> <catalog.json>');process.exit(2)}
+  let html=fs.readFileSync(src,'utf8');
+  const cdoc=JSON.parse(fs.readFileSync(cat,'utf8')),cdata=cdoc.data||(cdoc.fields&&cdoc.fields.data);
+  if(!cdata||!Array.isArray(cdata.products)){console.error('catalog.json에 상품 데이터(data.products)가 없어요');process.exit(1)}
+  const re=/(<script type="application\/json" id="catalog">)([\s\S]*?)(<\/script>)/;if(!re.test(html)){console.error('HTML에서 상품 데이터 위치를 찾지 못했어요');process.exit(1)}
+  const cjson=JSON.stringify(cdata).replace(/</g,'\\u003c');html=html.replace(re,(m0,a,b,c)=>a+cjson+c);
   const b=await chromium.launch();const p=await b.newPage();
   await p.route('**/*',r=>r.request().url()==='http://local.test/'?r.fulfill({body:html,contentType:'text/html; charset=utf-8'}):r.abort());
   await p.goto('http://local.test/');
   await p.waitForFunction(()=>typeof window.__buildPublicDoc==='function',null,{timeout:30000});
   const doc=await p.evaluate(()=>window.__buildPublicDoc());
   const ids=await p.evaluate(()=>window.__publicImgIds());
+  const hash=await p.evaluate(()=>window.__pubHash?window.__pubHash():'');
   await b.close();
   if(!doc.includes('id="catalog"')||doc.length<50000){console.error('공개 문서 생성 실패');process.exit(1)}
   const m=doc.match(/<script type="application\/json" id="catalog">([\s\S]*?)<\/script>/);const data=JSON.parse(m[1]);
@@ -29,5 +35,5 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
   const have=new Set(fs.readdirSync(imgDir).filter(f=>f.endsWith('.jpg')).map(f=>f.slice(0,-4)));
   const missing=ids.filter(i=>!have.has(i)),unused=[...have].filter(i=>!ids.includes(i));
   fs.writeFileSync(path.join(repo,'.publish-missing.json'),JSON.stringify(missing));
-  console.log(JSON.stringify({products:data.products.length,images:ids.length,missing:missing.length,unused}));
+  console.log(JSON.stringify({products:data.products.length,images:ids.length,missing:missing.length,unused,hash}));
 })().catch(e=>{console.error(e);process.exit(1)});
