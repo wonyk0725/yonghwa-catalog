@@ -1498,13 +1498,7 @@ function erpDashHtml(){
   const none=t=>`<div class="dnone">${t}</div>`;
   return `<div class="dash">
     <section class="dtiles">${tiles}</section>
-    <div class="dgrid">
-      ${card("납기 임박·지남",`출고 전 · 3일 이내 ${urgent.length}건`,urgent.length?urgent.map(row).join(""):none("급한 납기가 없어요"))}
-      ${card("최근 7일 새 수주",`${recent.length}건`,recent.length?recent.slice(0,8).map(row).join("")+(recent.length>8?`<div class="dnone">외 ${recent.length-8}건</div>`:""):none("최근 7일 동안 들어온 수주가 없어요"),`<button class="btn sm" data-act="erp-go" data-v="전체">수주 목록</button>`)}
-      ${card("매입 발주할 상품",`${br.length}개 품목${wait.length?` · 입고 대기 ${wait.length}`:""}`,Object.keys(bg).length?Object.entries(bg).sort((a,b)=>b[1].q-a[1].q).map(([k,v])=>`<div class="dline"><b>${esc(k)}</b><span class="dim small">수주 ${v.o.size}건 · ${v.n}개 품목</span><span class="r mono">${v.q.toLocaleString("ko-KR")}개</span></div>`).join(""):none("지금 발주할 상품이 없어요"),`<button class="btn sm" data-act="erp-tab" data-v="buy">매입 발주</button>`)}
-      ${card("미수금",unL.length?`${unL.length}곳 · ${won(unL.reduce((a,[,v])=>a+v.a,0))}`:"",unL.length?unL.slice(0,8).map(([c,v])=>`<div class="dline"><b>${esc(c)}</b><span class="dim small">${v.n}건</span><span class="r mono neg">${won(v.a)}</span></div>`).join(""):none("미수금이 없어요"),`<button class="btn sm" data-act="erp-go" data-v="todo:정산완료">입금 할 일</button>`)}
-      ${card("출고 전 작업",wo?`수주 ${wo}건`:"",wo?`<div class="dline"><b>레이저각인</b><span></span><span class="r mono">${wl.toLocaleString("ko-KR")}개</span></div><div class="dline"><b>선물포장</b><span></span><span class="r mono">${ww.toLocaleString("ko-KR")}개</span></div>`:none("출고 전 각인·포장 작업이 없어요"))}
-    </div></div>`}
+    </div>`}
 function erpListHtml(){const L=erpFiltered();
   if(!ERP.ready)return `<div class="empty"><strong>불러오는 중이에요…</strong></div>`;
   if(!L.length)return `<div class="empty"><strong>${ERP.orders.length?"조건에 맞는 수주가 없어요":"아직 등록된 수주가 없어요"}</strong>${ERP.orders.length?"":"[새 수주]를 누르거나, 거래처가 보낸 발주서 엑셀을 등록해 보세요."}</div>`;
