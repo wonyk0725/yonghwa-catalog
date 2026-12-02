@@ -83,6 +83,13 @@ a.btn.primary{color:var(--accent-ink)}
 .etab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .etab .cnt{font-size:11px;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;margin-left:2px}
 .inp.sel{width:auto;padding:5px 9px;font-size:13px}
+.onum{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ocheck{width:18px;height:18px;flex:none;border:1.5px solid var(--muted);border-radius:4px;background:var(--surface);cursor:pointer;padding:0;position:relative}
+.ocheck[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}.ocheck[aria-pressed="true"]::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.orow.picked{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.todayb{font-size:10.5px;font-weight:700;color:#fff;background:#E0782D;border-radius:99px;padding:1px 7px;white-space:nowrap}
+.selbar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1.5px solid var(--accent);border-radius:var(--r);padding:8px 12px;margin-bottom:10px;box-shadow:0 4px 14px rgb(0 0 0 / .08)}.selbar .sp{flex:1}
+.dtoday .ddue{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.dtoday .drow .small b{font-weight:700}
 .dash{display:flex;flex-direction:column;gap:14px;margin-top:14px}
 .dtiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .dtile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
@@ -1410,7 +1417,7 @@ const CL_FIELDS=[["company","회사명"],["bizNo","사업자등록번호"],["ceo
 const ORDER_CL_KEYS=["company","tel","person","phone","email","taxEmail","address"];
 let clDoc=undefined;
 const clientId=name=>{let x=5381;for(const ch of String(name).trim())x=((x<<5)+x+ch.codePointAt(0))>>>0;return "c"+x.toString(36)};
-ui.view="catalog";ui.erp={tab:"dash",st:"진행 중",biz:"전체",q:""};
+ui.view="catalog";ui.erp={sel:new Set(),tab:"dash",st:"진행 중",biz:"전체",q:""};
 let erpDraft=null,erpDirty=false,erpArm={};
 const erpArmed=(k,msg)=>{if(Date.now()-(erpArm[k]||0)<4000){erpArm[k]=0;return true}erpArm[k]=Date.now();toast(msg);return false};
 const n0=v=>Math.max(0,Math.round(+v||0));
@@ -1480,6 +1487,13 @@ function dueHtml(o){if(o.due==="ASAP"){const dn=oCancel(o)||!!oFlags(o)["출고�
   return `${esc(o.due.slice(5).replace("-","/"))}${done?"":d<0?` <b class="neg">D+${-d}</b>`:d<=3?` <b class="warnc">D-${d}</b>`:` <span class="dim">D-${d}</span>`}`}
 function workQty(o){let wl=0,ww=0;(o.lines||[]).forEach(l=>{const k=optKind(l);if(k==="laser")wl+=n0(l.qty);else if(k==="wrap")ww+=n0(l.qty);wl+=n0(l.laser);ww+=n0(l.wrap)});return {wl,ww}}
 function workTags(o){const {wl,ww}=workQty(o);return (wl?` <span class="wtag k-laser">각인 ${wl.toLocaleString("ko-KR")}</span>`:"")+(ww?` <span class="wtag k-wrap">포장 ${ww.toLocaleString("ko-KR")}</span>`:"")}
+const isTodayWork=o=>o.todayWork===todayStr()&&!oCancel(o);
+function selBarHtml(L){const n=ui.erp.sel.size;if(!n)return "";const S=ERP.orders.filter(o=>ui.erp.sel.has(o.id)),allT=S.every(isTodayWork);
+  return `<div class="selbar"><b>${n}건 선택</b><span class="dim small">${S.map(o=>esc((o.client||{}).company||o.no)).slice(0,3).join(", ")}${n>3?` 외 ${n-3}`:""}</span><span class="sp"></span>${allT?`<button class="btn sm" data-act="erp-today" data-v="0">오늘 작업에서 빼기</button>`:`<button class="btn sm primary" data-act="erp-today" data-v="1">오늘 작업 예정</button>`}<button class="btn sm ghost" data-act="erp-selclear">선택 해제</button></div>`}
+async function erpSetToday(ids,on){let ok=0;const t=todayStr();
+  for(const id of ids){const o0=ERP.orders.find(x=>x.id===id);if(!o0)continue;const o=JSON.parse(JSON.stringify(o0));if(on)o.todayWork=t;else delete o.todayWork;
+    if(await erpSave(o,true)){Object.assign(o0,o);if(!on)delete o0.todayWork;ok++}}
+  return ok}
 function erpDashHtml(){
   if(!ERP.ready)return `<div class="empty"><strong>불러오는 중이에요…</strong></div>`;
   const OB=ERP.orders.filter(o=>ui.erp.biz==="전체"||o.biz===ui.erp.biz),A=OB.filter(o=>oActive(o)&&oSold(o));
@@ -1498,14 +1512,24 @@ function erpDashHtml(){
   const none=t=>`<div class="dnone">${t}</div>`;
   return `<div class="dash">
     <section class="dtiles">${tiles}</section>
+    ${todayWorkHtml(OB)}
     </div>`}
+function todayWorkHtml(OB){const T=OB.filter(isTodayWork).sort((a,b)=>{const x=a.due==="ASAP"?-999:(ddays(a.due)??999),y=b.due==="ASAP"?-999:(ddays(b.due)??999);return x-y});
+  let wl=0,ww=0,q=0;T.forEach(o=>{const w=workQty(o);wl+=w.wl;ww+=w.ww;q+=oCalc(o).qty});
+  return `<section class="dcard dtoday"><div class="dch"><h3>오늘 작업 예정</h3><span class="dim small">${T.length?`${T.length}건 · ${q.toLocaleString("ko-KR")}개${wl?` · 각인 ${wl.toLocaleString("ko-KR")}`:""}${ww?` · 포장 ${ww.toLocaleString("ko-KR")}`:""}`:""}</span><button class="btn sm" data-act="erp-go" data-v="진행 중">수주 목록에서 고르기</button></div>
+  ${T.length?T.map(o=>{const c=o.client||{},k=oCalc(o);return `<div class="drow" role="button" tabindex="0" data-act="erp-open" data-id="${esc(o.id)}">
+    <span class="dmain"><b>${esc(c.company||"(거래처 미입력)")}</b> <span class="dim small">${esc(o.no||"")}</span>
+      <span class="small">${(o.lines||[]).filter(l=>n0(l.qty)).map(l=>`${esc(l.name)}${l.spec?" "+esc(l.spec):""}${l.color?` <span class="clrtag">${esc(l.color)}</span>`:""} <b>${n0(l.qty).toLocaleString("ko-KR")}개</b>`).join(" · ")}${workTags(o)}</span>
+      ${o.memo?`<span class="dim small ell">${esc(o.memo)}</span>`:""}</span>
+    <span class="ddue">${dueHtml(o)}<button type="button" class="btn sm ghost dout" data-act="erp-today1" data-id="${esc(o.id)}">빼기</button></span>${todoHtml(o)}</div>`}).join(""):`<div class="dnone">아직 오늘 작업으로 고른 수주가 없어요. 수주 목록에서 진행 중인 수주를 체크하고 [오늘 작업 예정]을 눌러 주세요.</div>`}</section>`}
 function erpListHtml(){const L=erpFiltered();
   if(!ERP.ready)return `<div class="empty"><strong>불러오는 중이에요…</strong></div>`;
   if(!L.length)return `<div class="empty"><strong>${ERP.orders.length?"조건에 맞는 수주가 없어요":"아직 등록된 수주가 없어요"}</strong>${ERP.orders.length?"":"[새 수주]를 누르거나, 거래처가 보낸 발주서 엑셀을 등록해 보세요."}</div>`;
-  return `<div class="olist"><div class="orow ohead"><span>번호</span><span>거래처</span><span>품목</span><span class="r">매출</span><span class="r">마진</span><span>납기</span><span>상태</span><span>문서</span></div>
+  return `${selBarHtml(L)}<div class="olist"><div class="orow ohead"><span><span class="onum"><button type="button" class="ocheck" data-act="erp-selall" aria-pressed="${L.filter(oActive).length>0&&L.filter(oActive).every(o=>ui.erp.sel.has(o.id))}" aria-label="진행 중인 수주 모두 선택"></button>번호</span></span><span>거래처</span><span>품목</span><span class="r">매출</span><span class="r">마진</span><span>납기</span><span>상태</span><span>문서</span></div>
   ${L.map(o=>{const k=oCalc(o),c=o.client||{},first=(o.lines||[])[0];
-    return `<div class="orow" role="button" tabindex="0" data-act="erp-open" data-id="${esc(o.id)}">
-      <span><b class="mono">${esc(o.no||"-")}</b><span class="dim small">${esc(o.biz)} · ${esc(String(o.date||"").slice(5).replace("-","/"))}</span></span>
+    const sel=ui.erp.sel.has(o.id),tw=isTodayWork(o);
+    return `<div class="orow${sel?" picked":""}" role="button" tabindex="0" data-act="erp-open" data-id="${esc(o.id)}">
+      <span><span class="onum">${oActive(o)?`<button type="button" class="ocheck" data-act="erp-sel" data-id="${esc(o.id)}" aria-pressed="${sel}" aria-label="${esc(o.no||"")} 선택"></button>`:""}<b class="mono">${esc(o.no||"-")}</b>${tw?`<span class="todayb">오늘 작업</span>`:""}</span><span class="dim small">${esc(o.biz)} · ${esc(String(o.date||"").slice(5).replace("-","/"))}</span></span>
       <span><b>${esc(c.company||"(거래처 미입력)")}</b><span class="dim small">${esc(c.person||"")}</span></span>
       <span class="ell">${first?esc(first.name)+((o.lines.length>1)?` 외 ${o.lines.length-1}건`:""):"-"}<span class="dim small">${k.qty.toLocaleString("ko-KR")}개${workTags(o)}</span></span>
       <span class="r mono">${won(k.sale)}${k.unpaid&&!oCancel(o)?`<span class="neg small">미수 ${won(k.unpaid)}</span>`:""}</span>
@@ -2055,6 +2079,11 @@ function erpClick(a,el){
     case "view":if(erpDraft&&erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 나가요"))return;erpDraft=null;ui.view=el.dataset.v;ui.editing=false;render();window.scrollTo(0,0);break;
     case "erp-tab":ui.erp.tab=el.dataset.v;render();break;
     case "erp-go":ui.erp.tab="list";ui.erp.st=el.dataset.v;render();break;
+    case "erp-sel":{const id=el.dataset.id;ui.erp.sel.has(id)?ui.erp.sel.delete(id):ui.erp.sel.add(id);render();break}
+    case "erp-selall":{const A=erpFiltered().filter(oActive),all=A.length&&A.every(o=>ui.erp.sel.has(o.id));A.forEach(o=>all?ui.erp.sel.delete(o.id):ui.erp.sel.add(o.id));render();break}
+    case "erp-selclear":ui.erp.sel.clear();render();break;
+    case "erp-today":{const on=el.dataset.v==="1",ids=[...ui.erp.sel];el.disabled=true;erpSetToday(ids,on).then(n=>{ui.erp.sel.clear();toast(on?`${n}건을 오늘 작업 예정에 넣었어요. 대시보드에서 볼 수 있어요`:`${n}건을 오늘 작업에서 뺐어요`);render()});break}
+    case "erp-today1":erpSetToday([el.dataset.id],false).then(n=>{if(n)toast("오늘 작업에서 뺐어요");render()});break;
     case "erp-backup":erpBackup();break;
     case "erp-settle-xlsx":settleXlsx();break;
     case "erp-settle-m":ui.erp.sm=el.dataset.v;render();break;
