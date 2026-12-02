@@ -83,6 +83,19 @@ a.btn.primary{color:var(--accent-ink)}
 .etab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .etab .cnt{font-size:11px;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;margin-left:2px}
 .inp.sel{width:auto;padding:5px 9px;font-size:13px}
+.dash{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.dtiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.dtile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.dtile span{font-size:13px;color:var(--muted);font-weight:600}.dtile b{font-size:26px;line-height:1.15}.dtile em{font-style:normal;font-size:12px;color:var(--muted)}
+.dtile:not(.zero){border-color:var(--accent)}.dtile:not(.zero) b{color:var(--accent)}.dtile.zero b{color:var(--muted)}.dtile:hover{box-shadow:0 2px 10px rgb(0 0 0 / .08)}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.dch{display:flex;align-items:center;gap:8px;margin-bottom:6px}.dch h3{margin:0;font-size:15px}.dch .btn{margin-left:auto}
+.drow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}.drow:hover{background:var(--sunk)}
+.dmain{display:flex;flex-direction:column;min-width:0}.ddue{text-align:right;font-size:13px}.drow .otodos{grid-column:1/-1}
+.dline{display:grid;grid-template-columns:minmax(0,1fr) auto 90px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.dline .r{text-align:right}
+.dnone{color:var(--muted);font-size:13px;padding:10px 0;border-top:1px solid var(--line)}
+@media (max-width:760px){.dtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.dgrid{grid-template-columns:1fr}}
 .ochips{flex-wrap:wrap;align-items:center}.ochips .fl{font-size:12.5px;color:var(--muted);margin-right:2px}.ochip-sep{width:1px;height:20px;background:var(--line);margin:0 4px}.ostcol{display:flex;flex-wrap:wrap;gap:3px;align-items:center}.otodos{display:flex;flex-wrap:wrap;gap:3px;flex-basis:100%}.otodo{font:inherit;font-size:11px;padding:1px 7px;border-radius:99px;border:1px dashed var(--muted);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}.otodo:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}.otodo::before{content:"☐ "}.otodo:hover::before{content:"☑ "}
 .olist{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .orow{display:grid;grid-template-columns:120px minmax(0,1.3fr) minmax(0,1.5fr) 110px 110px 80px 170px 132px;gap:10px;align-items:center;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
@@ -1397,7 +1410,7 @@ const CL_FIELDS=[["company","회사명"],["bizNo","사업자등록번호"],["ceo
 const ORDER_CL_KEYS=["company","tel","person","phone","email","taxEmail","address"];
 let clDoc=undefined;
 const clientId=name=>{let x=5381;for(const ch of String(name).trim())x=((x<<5)+x+ch.codePointAt(0))>>>0;return "c"+x.toString(36)};
-ui.view="catalog";ui.erp={tab:"list",st:"진행 중",biz:"전체",q:""};
+ui.view="catalog";ui.erp={tab:"dash",st:"진행 중",biz:"전체",q:""};
 let erpDraft=null,erpDirty=false,erpArm={};
 const erpArmed=(k,msg)=>{if(Date.now()-(erpArm[k]||0)<4000){erpArm[k]=0;return true}erpArm[k]=Date.now();toast(msg);return false};
 const n0=v=>Math.max(0,Math.round(+v||0));
@@ -1467,6 +1480,31 @@ function dueHtml(o){if(o.due==="ASAP"){const dn=oCancel(o)||!!oFlags(o)["출고�
   return `${esc(o.due.slice(5).replace("-","/"))}${done?"":d<0?` <b class="neg">D+${-d}</b>`:d<=3?` <b class="warnc">D-${d}</b>`:` <span class="dim">D-${d}</span>`}`}
 function workQty(o){let wl=0,ww=0;(o.lines||[]).forEach(l=>{const k=optKind(l);if(k==="laser")wl+=n0(l.qty);else if(k==="wrap")ww+=n0(l.qty);wl+=n0(l.laser);ww+=n0(l.wrap)});return {wl,ww}}
 function workTags(o){const {wl,ww}=workQty(o);return (wl?` <span class="wtag k-laser">각인 ${wl.toLocaleString("ko-KR")}</span>`:"")+(ww?` <span class="wtag k-wrap">포장 ${ww.toLocaleString("ko-KR")}</span>`:"")}
+function erpDashHtml(){
+  if(!ERP.ready)return `<div class="empty"><strong>불러오는 중이에요…</strong></div>`;
+  const OB=ERP.orders.filter(o=>ui.erp.biz==="전체"||o.biz===ui.erp.biz),A=OB.filter(o=>oActive(o)&&oSold(o));
+  const tiles=TODO.map(([v,l])=>{const n=A.filter(o=>oTodo(o).includes(v)).length;return `<button class="dtile${n?"":" zero"}" data-act="erp-go" data-v="todo:${esc(v)}"><span>${esc(l)}</span><b>${n}</b><em>${n?"건 남음":"없음"}</em></button>`}).join("");
+  const row=o=>{const c=o.client||{},f=(o.lines||[])[0],k=oCalc(o);return `<div class="drow" role="button" tabindex="0" data-act="erp-open" data-id="${esc(o.id)}"><span class="dmain"><b>${esc(c.company||"(거래처 미입력)")}</b> <span class="dim small">${esc(o.no||"")}</span><span class="dim small ell">${f?esc(f.name)+(o.lines.length>1?` 외 ${o.lines.length-1}건`:""):"-"} · ${k.qty.toLocaleString("ko-KR")}개${workTags(o)}</span></span><span class="ddue">${dueHtml(o)}</span>${todoHtml(o)}</div>`};
+  const dueKey=o=>o.due==="ASAP"?-999:ddays(o.due);
+  const urgent=A.filter(o=>!oFlags(o)["출고완료"]&&dueKey(o)!==null&&dueKey(o)<=3).sort((a,b)=>dueKey(a)-dueKey(b));
+  const t=todayStr(),wk=new Date(t+"T00:00:00");wk.setDate(wk.getDate()-6);const wks=wk.toISOString().slice(0,10);
+  const recent=OB.filter(o=>!oCancel(o)&&String(o.date)>=wks).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt).localeCompare(String(a.createdAt)));
+  const br=buyRows().filter(r=>(r.l.buy||"미발주")==="미발주"),bg={};br.forEach(r=>{const k=r.l.src||"매입처 미정";(bg[k]=bg[k]||{n:0,q:0,o:new Set()});bg[k].n++;bg[k].q+=n0(r.l.qty);bg[k].o.add(r.o.id)});
+  const wait=buyRows().filter(r=>r.l.buy==="발주");
+  const un={};OB.forEach(o=>{if(oCancel(o))return;const k=oCalc(o);if(!k.unpaid)return;const c=(o.client||{}).company||"(거래처 미입력)";(un[c]=un[c]||{a:0,n:0});un[c].a+=k.unpaid;un[c].n++});
+  const unL=Object.entries(un).sort((a,b)=>b[1].a-a[1].a);
+  let wl=0,ww=0,wo=0;A.forEach(o=>{if(oFlags(o)["출고완료"])return;const w=workQty(o);if(w.wl||w.ww){wl+=w.wl;ww+=w.ww;wo++}});
+  const card=(title,sub,body,btn)=>`<section class="dcard"><div class="dch"><h3>${title}</h3>${sub?`<span class="dim small">${sub}</span>`:""}${btn||""}</div>${body}</section>`;
+  const none=t=>`<div class="dnone">${t}</div>`;
+  return `<div class="dash">
+    <section class="dtiles">${tiles}</section>
+    <div class="dgrid">
+      ${card("납기 임박·지남",`출고 전 · 3일 이내 ${urgent.length}건`,urgent.length?urgent.map(row).join(""):none("급한 납기가 없어요"))}
+      ${card("최근 7일 새 수주",`${recent.length}건`,recent.length?recent.slice(0,8).map(row).join("")+(recent.length>8?`<div class="dnone">외 ${recent.length-8}건</div>`:""):none("최근 7일 동안 들어온 수주가 없어요"),`<button class="btn sm" data-act="erp-go" data-v="전체">수주 목록</button>`)}
+      ${card("매입 발주할 상품",`${br.length}개 품목${wait.length?` · 입고 대기 ${wait.length}`:""}`,Object.keys(bg).length?Object.entries(bg).sort((a,b)=>b[1].q-a[1].q).map(([k,v])=>`<div class="dline"><b>${esc(k)}</b><span class="dim small">수주 ${v.o.size}건 · ${v.n}개 품목</span><span class="r mono">${v.q.toLocaleString("ko-KR")}개</span></div>`).join(""):none("지금 발주할 상품이 없어요"),`<button class="btn sm" data-act="erp-tab" data-v="buy">매입 발주</button>`)}
+      ${card("미수금",unL.length?`${unL.length}곳 · ${won(unL.reduce((a,[,v])=>a+v.a,0))}`:"",unL.length?unL.slice(0,8).map(([c,v])=>`<div class="dline"><b>${esc(c)}</b><span class="dim small">${v.n}건</span><span class="r mono neg">${won(v.a)}</span></div>`).join(""):none("미수금이 없어요"),`<button class="btn sm" data-act="erp-go" data-v="todo:정산완료">입금 할 일</button>`)}
+      ${card("출고 전 작업",wo?`수주 ${wo}건`:"",wo?`<div class="dline"><b>레이저각인</b><span></span><span class="r mono">${wl.toLocaleString("ko-KR")}개</span></div><div class="dline"><b>선물포장</b><span></span><span class="r mono">${ww.toLocaleString("ko-KR")}개</span></div>`:none("출고 전 각인·포장 작업이 없어요"))}
+    </div></div>`}
 function erpListHtml(){const L=erpFiltered();
   if(!ERP.ready)return `<div class="empty"><strong>불러오는 중이에요…</strong></div>`;
   if(!L.length)return `<div class="empty"><strong>${ERP.orders.length?"조건에 맞는 수주가 없어요":"아직 등록된 수주가 없어요"}</strong>${ERP.orders.length?"":"[새 수주]를 누르거나, 거래처가 보낸 발주서 엑셀을 등록해 보세요."}</div>`;
@@ -1573,14 +1611,14 @@ function renderErp(){
       <div class="kpi"><span>미수금</span><b class="${s.unpaid?"neg":""}">${won(s.unpaid)||"0원"}</b></div>
       <div class="kpi"><span>납기 3일 이내</span><b class="${s.soon?"warnc":""}">${s.soon}건</b></div>
     </div>
-    <div class="etabs" role="tablist"><button role="tab" class="etab" data-act="erp-tab" data-v="list" aria-selected="${ui.erp.tab==="list"}">수주 목록</button>
+    <div class="etabs" role="tablist"><button role="tab" class="etab" data-act="erp-tab" data-v="dash" aria-selected="${ui.erp.tab==="dash"}">대시보드</button><button role="tab" class="etab" data-act="erp-tab" data-v="list" aria-selected="${ui.erp.tab==="list"}">수주 목록</button>
       <button role="tab" class="etab" data-act="erp-tab" data-v="buy" aria-selected="${ui.erp.tab==="buy"}">매입 발주${nb?` <span class="cnt">${nb}</span>`:""}</button>
       <button role="tab" class="etab" data-act="erp-tab" data-v="clients" aria-selected="${ui.erp.tab==="clients"}">거래처 <span class="dim">${ERP.clients.length}</span></button>
       <button role="tab" class="etab" data-act="erp-tab" data-v="settle" aria-selected="${ui.erp.tab==="settle"}">정산·손익</button>
       <span class="sp"></span><select class="inp sel" data-erpf="biz" aria-label="사업자">${["전체",...BIZ].map(b=>`<option ${b===ui.erp.biz?"selected":""}>${b}</option>`).join("")}</select></div>
     ${ui.erp.tab==="list"?`<div class="bar"><input class="search" type="search" data-erpf="q" placeholder="거래처, 상품, 수주번호 검색" value="${esc(ui.erp.q)}"></div>
       <div class="chips ochips"><span class="fl">할 일</span>${chip("진행 중","진행 중 전체")}${TODO.map(([v,l])=>chip("todo:"+v,l)).join("")}<span class="ochip-sep"></span>${chip("완료","완료")}${chip("취소","취소")}${chip("전체","전체")}</div>
-      <div id="erp-list">${erpListHtml()}</div>`:ui.erp.tab==="clients"?erpClientsHtml():ui.erp.tab==="settle"?settleHtml():erpBuyHtml()}
+      <div id="erp-list">${erpListHtml()}</div>`:ui.erp.tab==="dash"?erpDashHtml():ui.erp.tab==="clients"?erpClientsHtml():ui.erp.tab==="settle"?settleHtml():erpBuyHtml()}
     <input type="file" id="erp-file" accept=".xlsx" hidden>
   </main>`;
   renderBar();
@@ -2022,11 +2060,12 @@ function erpClick(a,el){
     case "erp-cl-del":if(!erpArmed("cldel","한 번 더 누르면 이 거래처를 목록에서 지워요 (수주 기록은 그대로예요)"))return;(async()=>{try{await db.doc("admin/erp/clients/"+el.dataset.id).delete();toast("거래처를 지웠어요");closeModal();if(!erpDraft)render()}catch(e){toast("지우지 못했어요")}})();break;
     case "view":if(erpDraft&&erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 나가요"))return;erpDraft=null;ui.view=el.dataset.v;ui.editing=false;render();window.scrollTo(0,0);break;
     case "erp-tab":ui.erp.tab=el.dataset.v;render();break;
+    case "erp-go":ui.erp.tab="list";ui.erp.st=el.dataset.v;render();break;
     case "erp-backup":erpBackup();break;
     case "erp-settle-xlsx":settleXlsx();break;
     case "erp-settle-m":ui.erp.sm=el.dataset.v;render();break;
     case "erp-st":ui.erp.st=el.dataset.v;render();break;
-    case "erp-done":erpQuickDone(id,el.dataset.v,el);break;
+    case "erp-done":erpQuickDone(el.dataset.id,el.dataset.v,el);break;
     case "erp-new":erpOpen(blankOrder());break;
     case "erp-open":{const o=ERP.orders.find(x=>x.id===el.dataset.id);if(o)erpOpen(o);break}
     case "erp-back":if(erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 저장하지 않고 나가요"))return;erpDraft=null;render();break;
