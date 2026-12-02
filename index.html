@@ -1566,7 +1566,6 @@ function renderErp(){
     <div class="erp-head"><h1>수주·발주 관리</h1><span class="sp"></span>
       <button class="btn" data-act="erp-backup" title="수주·거래처 전체를 엑셀 파일로 받아 보관해요">백업 받기</button><button class="btn" data-act="erp-import">발주서 엑셀로 등록</button><button class="btn primary" data-act="erp-new">새 수주</button></div>
     ${ERP.err?`<div class="notice warnbox">${esc(ERP.err)}</div>`:""}
-    ${buyAlertHtml()}
     <div class="kpis">
       <div class="kpi"><span>진행 중</span><b>${s.act}건</b></div>
       <div class="kpi"><span>${+s.m.slice(5)}월 매출</span><b>${won(s.sale)||"0원"}</b></div>
