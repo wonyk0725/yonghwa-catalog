@@ -26,7 +26,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
   // 허용된 항목만 공개: 처음 보는 항목이 생기면 올리지 않고 멈춘다(관리자 정보가 새로 섞였을 가능성)
   const ALLOW={top:["opts","company","updatedAt","products","categories","brandOrder","notices"],
     company:["bankName","bankAcct","bankHolder","seal","name","person","phone","email","kakao","notice","ceo","bizNo","address","bizType","bizItem","quoteDays"],
-    product:["id","brand","name","spec","list","supply","img","imgs","colors","laser","laserNote","print","printNote","note","cat","mat","no","ask","hidden"]};
+    product:["id","brand","name","spec","list","supply","img","imgs","colors","laser","laserNote","print","printNote","note","cat","mat","no","ask","hidden","stockAt"]};
   const extra=[...Object.keys(data).filter(k=>!ALLOW.top.includes(k)).map(k=>'최상위.'+k),...Object.keys(data.company||{}).filter(k=>!ALLOW.company.includes(k)).map(k=>'회사.'+k),
     ...[...new Set(data.products.flatMap(p=>Object.keys(p)))].filter(k=>!ALLOW.product.includes(k)).map(k=>'상품.'+k)];
   if(extra.length){console.error('허용 목록에 없는 항목이 있어 중단: '+extra.join(', ')+' — 공개해도 되는 항목인지 사용자에게 확인 후 ALLOW에 추가');process.exit(1)}
