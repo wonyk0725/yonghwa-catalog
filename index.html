@@ -1426,6 +1426,7 @@ const ORDER_CL_KEYS=["company","tel","person","phone","email","taxEmail","addres
 let clDoc=undefined;
 const clientId=name=>{let x=5381;for(const ch of String(name).trim())x=((x<<5)+x+ch.codePointAt(0))>>>0;return "c"+x.toString(36)};
 ui.view="catalog";ui.erp={sel:new Set(),tab:"dash",st:"진행 중",biz:"전체",q:""};
+try{const P=new URLSearchParams(location.search);if(P.get("b"))ui.brand=P.get("b").slice(0,30);if(P.get("q"))ui.q=P.get("q").slice(0,60)}catch(e){}
 let erpDraft=null,erpDirty=false,erpArm={};
 const erpArmed=(k,msg)=>{if(Date.now()-(erpArm[k]||0)<4000){erpArm[k]=0;return true}erpArm[k]=Date.now();toast(msg);return false};
 const n0=v=>Math.max(0,Math.round(+v||0));
