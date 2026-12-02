@@ -47,7 +47,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .search{flex:1 1 200px;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px}
 .toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .toggle input{width:16px;height:16px}
-.dlbtns{display:flex;gap:6px;margin-left:auto}
+.dlbtns{display:flex;gap:6px;margin-left:auto;flex-shrink:0}.count-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}.count-row .count{margin:0}
 a.btn{text-decoration:none;color:inherit}
 a.btn.primary{color:var(--accent-ink)}
 .pvw{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;background:var(--sunk);padding:10px;border-radius:8px}
@@ -537,7 +537,7 @@ function card(p){
     </div></article>`;
 }
 function resultsHtml(vs){
-  return `${ui.editing?`<div class="count">편집 중 · 컬러를 누르면 구매가능↔품절이 바뀌어요. 다 고친 뒤 아래 <b>저장</b>을 눌러야 거래처 화면에 반영돼요.</div>`:`<div class="count">${vs.length}개 상품${[ui.brand,ui.cats.join(", "),ui.vols.join(", "),ui.prices.join(", ")].filter(x=>x&&x!=="전체").map(x=>" · "+esc(x)).join("")}${ui.prices.length?" <span class='catline'>(공급가 기준, 공급가가 없으면 정가 기준)</span>":""}</div>`}
+  return `${ui.editing?`<div class="count">편집 중 · 컬러를 누르면 구매가능↔품절이 바뀌어요. 다 고친 뒤 아래 <b>저장</b>을 눌러야 거래처 화면에 반영돼요.</div>`:`<div class="count-row"><div class="count">${vs.length}개 상품${[ui.brand,ui.cats.join(", "),ui.vols.join(", "),ui.prices.join(", ")].filter(x=>x&&x!=="전체").map(x=>" · "+esc(x)).join("")}${ui.prices.length?" <span class='catline'>(공급가 기준, 공급가가 없으면 정가 기준)</span>":""}</div><span class="dlbtns"><button class="btn sm" data-act="export-pdf"${vs.length?"":" disabled"} title="지금 보이는 상품만 PDF로 받기">이 목록 PDF</button><button class="btn sm" data-act="export-xlsx"${vs.length?"":" disabled"} title="지금 보이는 상품만 엑셀로 받기">엑셀</button></span></div>`}
     <section class="grid" aria-label="상품 목록">${vs.length?vs.map(card).join(""):
       DATA.products.length?`<div class="empty"><strong>조건에 맞는 상품이 없어요</strong>종류나 가격대를 바꾸거나 검색어를 지워 보세요. <button class="btn sm" data-act="reset" style="margin-top:8px">조건 초기화</button></div>`:
       `<div class="empty"><strong>등록된 상품이 없어요</strong>${ui.canEdit?"편집을 누르고 상품을 추가하거나 엑셀에서 붙여넣어 주세요.":"곧 상품이 올라올 예정이에요."}</div>`}</section>`;
@@ -573,8 +573,7 @@ function render0(){if(ui.view==="orders"&&ui.canEdit){renderErp();return}ensureN
   <main class="wrap">
     ${noticeOf(ui.brand)?`<div class="notice">${esc(noticeOf(ui.brand))}</div>`:""}
     <div class="filters">
-      <div class="bar"><input class="search" id="q" type="search" placeholder="상품명, 소재, 컬러 검색" aria-label="검색" value="${esc(ui.q)}">
-        <span class="dlbtns"><button class="btn sm" data-act="export-pdf">PDF 받기</button><button class="btn sm" data-act="export-xlsx">엑셀 받기</button></span></div>
+      <div class="bar"><input class="search" id="q" type="search" placeholder="상품명, 소재, 컬러 검색" aria-label="검색" value="${esc(ui.q)}"></div>
       ${bs.length>1?`<div class="frow"><span class="fl">브랜드</span><div class="chips" role="group" aria-label="브랜드">${bs.map(b=>`<button class="chip" data-act="brand" data-v="${esc(b)}" aria-pressed="${b===ui.brand}">${esc(b)}</button>`).join("")}</div></div>`:""}
       <div class="frow"><span class="fl">종류</span><div class="chips" role="group" aria-label="종류">${["전체",...cs].map(x=>`<button class="chip" data-act="cat" data-v="${esc(x)}" aria-pressed="${x==="전체"?!ui.cats.length:ui.cats.includes(x)}">${esc(x)}${x!=="전체"?`<span class="n">${base.filter(p=>catOf(p)===x).length}</span>`:""}</button>`).join("")}</div></div>
       ${base.some(p=>volOf(p)!==null)?`<div class="frow"><span class="fl">용량</span><div class="chips" role="group" aria-label="용량">${VOLS.map(([x])=>{const n=x==="전체"?0:base.filter(p=>(!ui.cats.length||ui.cats.includes(catOf(p)))&&inVol(p,[x])).length;return x!=="전체"&&!n&&!ui.vols.includes(x)?"":`<button class="chip" data-act="vol" data-v="${esc(x)}" aria-pressed="${x==="전체"?!ui.vols.length:ui.vols.includes(x)}">${esc(x)}${x!=="전체"?`<span class="n">${n}</span>`:""}</button>`}).join("")}</div></div>`:""}
