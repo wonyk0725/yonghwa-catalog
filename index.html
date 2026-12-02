@@ -83,9 +83,9 @@ a.btn.primary{color:var(--accent-ink)}
 .etab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .etab .cnt{font-size:11px;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;margin-left:2px}
 .inp.sel{width:auto;padding:5px 9px;font-size:13px}
-.ochips{flex-wrap:wrap}
+.ochips{flex-wrap:wrap;align-items:center}.ochips .fl{font-size:12.5px;color:var(--muted);margin-right:2px}.ochip-sep{width:1px;height:20px;background:var(--line);margin:0 4px}.ostcol{display:flex;flex-wrap:wrap;gap:3px;align-items:center}.otodos{display:flex;flex-wrap:wrap;gap:3px;flex-basis:100%}.otodo{font:inherit;font-size:11px;padding:1px 7px;border-radius:99px;border:1px dashed var(--muted);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}.otodo:hover{border-style:solid;border-color:var(--accent);color:var(--accent)}.otodo::before{content:"☐ "}.otodo:hover::before{content:"☑ "}
 .olist{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.orow{display:grid;grid-template-columns:120px minmax(0,1.3fr) minmax(0,1.5fr) 116px 116px 88px 96px 132px;gap:10px;align-items:center;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.orow{display:grid;grid-template-columns:120px minmax(0,1.3fr) minmax(0,1.5fr) 110px 110px 80px 170px 132px;gap:10px;align-items:center;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
 .orow:hover{background:var(--sunk)}
 .orow.ohead{border-top:0;cursor:default;font-size:12px;color:var(--muted);background:var(--sunk);padding-block:7px}
 .ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1382,6 +1382,11 @@ const oCancel=o=>!!o.cancel||o.status==="취소";
 function oMain(o){if(oCancel(o))return "취소";const f=oFlags(o);let m="";STEPS.forEach(s=>{if(f[s])m=s});return m||"접수"}
 function oActive(o){const f=oFlags(o);return !oCancel(o)&&!(f["출고완료"]&&f["정산완료"])}
 function oSold(o){return !oCancel(o)}
+const TODO=[["매입발주","발주"],["입고완료","입고"],["출고완료","출고"],["계산서","계산서"],["명세서","명세서"],["정산완료","입금"]];
+function oTodo(o){if(oCancel(o)||!oActive(o))return [];const f=oFlags(o);return TODO.filter(([s])=>{if(f[s])return false;
+  if(s==="매입발주")return !f["입고완료"]&&!f["출고완료"];if(s==="입고완료")return !!f["매입발주"]&&!f["출고완료"];return true}).map(([s])=>s)}
+const todoLabel=s=>(TODO.find(t=>t[0]===s)||[,s])[1];
+function todoHtml(o){const t=oTodo(o);return t.length?`<span class="otodos">${t.map(s=>`<button type="button" class="otodo" data-act="erp-done" data-id="${esc(o.id)}" data-v="${esc(s)}" title="${esc(todoLabel(s))} 끝냈으면 눌러서 완료 처리">${esc(todoLabel(s))}</button>`).join("")}</span>`:""}
 function syncStatus(o){o.flags=Object.fromEntries(Object.entries(oFlags(o)).filter(([,v])=>v));o.cancel=oCancel(o);o.status=oMain(o)}
 function stBadges(o){if(oCancel(o))return stBadge("취소");const f=oFlags(o),m=oMain(o);
   return stBadge(m)+["출고완료","계산서","명세서","정산완료"].filter(s=>f[s]&&s!==m).map(s=>`<span class="ost ost-${OSTAT.indexOf(s)} mini">${s.slice(0,2)}</span>`).join("")}
@@ -1444,8 +1449,10 @@ async function saveClient(c,quiet,fromOrder){const name=String(c.company||"").tr
   try{await db.doc("admin/erp/clients/"+clientId(name)).set(d);if(!quiet)toast(`${name} 거래처를 저장했어요`)}catch(e){if(!quiet)toast("거래처를 저장하지 못했어요")}}
 
 /* --- 목록 --- */
+function erpStMatch(o,st){if(st==="전체")return true;if(st==="진행 중")return oActive(o);if(st==="취소")return oCancel(o);if(st==="완료")return !oCancel(o)&&!oActive(o);
+  if(st.startsWith("todo:"))return oTodo(o).includes(st.slice(5));return !oCancel(o)&&!!oFlags(o)[st]}
 function erpFiltered(){const q=ui.erp.q.trim().toLowerCase();
-  return ERP.orders.filter(o=>(ui.erp.biz==="전체"||o.biz===ui.erp.biz)&&(ui.erp.st==="전체"||(ui.erp.st==="진행 중"?oActive(o):ui.erp.st==="취소"?oCancel(o):(!oCancel(o)&&!!oFlags(o)[ui.erp.st])))
+  return ERP.orders.filter(o=>(ui.erp.biz==="전체"||o.biz===ui.erp.biz)&&erpStMatch(o,ui.erp.st)
     &&(!q||[o.no,o.client&&o.client.company,o.client&&o.client.person,o.ship&&o.ship.name,o.memo,...(o.lines||[]).map(l=>l.name)].join(" ").toLowerCase().includes(q)))
   .sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt).localeCompare(String(a.createdAt)))}
 function erpSummary(){const m=todayStr().slice(0,7);let act=0,sale=0,mar=0,unpaid=0,soon=0,marC=0,marE=0;
@@ -1471,7 +1478,7 @@ function erpListHtml(){const L=erpFiltered();
       <span class="ell">${first?esc(first.name)+((o.lines.length>1)?` 외 ${o.lines.length-1}건`:""):"-"}<span class="dim small">${k.qty.toLocaleString("ko-KR")}개${workTags(o)}</span></span>
       <span class="r mono">${won(k.sale)}${k.unpaid&&!oCancel(o)?`<span class="neg small">미수 ${won(k.unpaid)}</span>`:""}</span>
       <span class="r mono ${k.margin<0?"neg":""}">${k.noCost?`<span class="warnc small">원가 미입력</span>`:k.est?`<span class="estb">예상</span>`:""}${won(k.margin)}<span class="dim small">${k.sale?k.rate.toFixed(1)+"%":""}</span></span>
-      <span>${dueHtml(o)}</span><span>${stBadges(o)}</span><span class="odocs"><button class="btn sm" data-act="erp-doc" data-k="order" data-id="${esc(o.id)}">주문서</button><button class="btn sm" data-act="erp-doc" data-k="stmt" data-id="${esc(o.id)}">명세서</button></span></div>`}).join("")}</div>`}
+      <span>${dueHtml(o)}</span><span class="ostcol">${stBadges(o)}${todoHtml(o)}</span><span class="odocs"><button class="btn sm" data-act="erp-doc" data-k="order" data-id="${esc(o.id)}">주문서</button><button class="btn sm" data-act="erp-doc" data-k="stmt" data-id="${esc(o.id)}">명세서</button></span></div>`}).join("")}</div>`}
 function buyRows(){const R=[];ERP.orders.forEach(o=>{if(oCancel(o)||!oSold(o)||oFlags(o)["출고완료"])return;if(ui.erp.biz!=="전체"&&o.biz!==ui.erp.biz)return;
   (o.lines||[]).forEach((l,i)=>{if(n0(l.qty)&&l.buy!=="입고"&&l.buy!=="해당없음")R.push({o,l,i})})});return R}
 function erpBuyHtml(){const R=buyRows();
@@ -1554,7 +1561,7 @@ function renderErp(){
   const app=document.getElementById("app");
   if(erpDraft){app.innerHTML=adminNav()+erpEditHtml();renderBar();return}
   const s=erpSummary(),nb=buyRows().filter(r=>(r.l.buy||"미발주")==="미발주").length;
-  const chips=["진행 중","전체",...OSTAT.filter(s=>s!=="출고대기")];
+  const OB=ERP.orders.filter(o=>ui.erp.biz==="전체"||o.biz===ui.erp.biz),cnt=st=>OB.filter(o=>erpStMatch(o,st)).length,chip=(v,l)=>`<button class="chip" data-act="erp-st" data-v="${esc(v)}" aria-pressed="${v===ui.erp.st}">${esc(l)}<span class="n">${cnt(v)}</span></button>`;
   app.innerHTML=adminNav()+`<main class="wrap erp">
     <div class="erp-head"><h1>수주·발주 관리</h1><span class="sp"></span>
       <button class="btn" data-act="erp-backup" title="수주·거래처 전체를 엑셀 파일로 받아 보관해요">백업 받기</button><button class="btn" data-act="erp-import">발주서 엑셀로 등록</button><button class="btn primary" data-act="erp-new">새 수주</button></div>
@@ -1573,7 +1580,7 @@ function renderErp(){
       <button role="tab" class="etab" data-act="erp-tab" data-v="settle" aria-selected="${ui.erp.tab==="settle"}">정산·손익</button>
       <span class="sp"></span><select class="inp sel" data-erpf="biz" aria-label="사업자">${["전체",...BIZ].map(b=>`<option ${b===ui.erp.biz?"selected":""}>${b}</option>`).join("")}</select></div>
     ${ui.erp.tab==="list"?`<div class="bar"><input class="search" type="search" data-erpf="q" placeholder="거래처, 상품, 수주번호 검색" value="${esc(ui.erp.q)}"></div>
-      <div class="chips ochips">${chips.map(x=>`<button class="chip" data-act="erp-st" data-v="${esc(x)}" aria-pressed="${x===ui.erp.st}">${esc(x)}<span class="n">${x==="전체"?ERP.orders.length:x==="진행 중"?ERP.orders.filter(oActive).length:x==="취소"?ERP.orders.filter(oCancel).length:ERP.orders.filter(o=>!oCancel(o)&&oFlags(o)[x]).length}</span></button>`).join("")}</div>
+      <div class="chips ochips"><span class="fl">할 일</span>${chip("진행 중","진행 중 전체")}${TODO.map(([v,l])=>chip("todo:"+v,l)).join("")}<span class="ochip-sep"></span>${chip("완료","완료")}${chip("취소","취소")}${chip("전체","전체")}</div>
       <div id="erp-list">${erpListHtml()}</div>`:ui.erp.tab==="clients"?erpClientsHtml():ui.erp.tab==="settle"?settleHtml():erpBuyHtml()}
     <input type="file" id="erp-file" accept=".xlsx" hidden>
   </main>`;
@@ -1969,6 +1976,10 @@ async function buildOrderDoc(o,kind){
 }
 function odocShipBtn(id,kind){if(kind!=="order"||id==="__draft")return "";const o=ERP.orders.find(x=>x.id===id);if(!o||oCancel(o))return "";
   return oFlags(o)["출고완료"]?`<span class="ost ost-3">출고완료</span><button class="btn sm ghost" data-act="erp-odoc-ship" data-v="0">해제</button>`:`<button class="btn" data-act="erp-odoc-ship" data-v="1" style="border-color:var(--ok);color:var(--ok);font-weight:600">출고완료 처리</button>`}
+async function erpQuickDone(id,step,el){const o0=ERP.orders.find(x=>x.id===id);if(!o0)return;
+  const o=JSON.parse(JSON.stringify(o0));o.flags=Object.assign({},oFlags(o));o.flags[step]=true;if(step==="출고완료")o.shippedAt=todayStr();
+  if(el)el.disabled=true;const ok=await erpSave(o,true);
+  if(ok){Object.assign(o0,o);toast(`${o.no} ${todoLabel(step)} 완료로 체크했어요. 되돌리려면 주문을 열어 진행 상태에서 해제해 주세요`);render()}else if(el)el.disabled=false}
 async function odocShip(on,el){const id=openOrderDoc.lastId,o0=ERP.orders.find(x=>x.id===id);if(!o0)return;
   const o=JSON.parse(JSON.stringify(o0));o.flags=Object.assign({},oFlags(o));if(on){o.flags["출고완료"]=true;o.shippedAt=todayStr()}else{delete o.flags["출고완료"];delete o.shippedAt}
   if(el)el.disabled=true;const ok=await erpSave(o,true);
@@ -2016,6 +2027,7 @@ function erpClick(a,el){
     case "erp-settle-xlsx":settleXlsx();break;
     case "erp-settle-m":ui.erp.sm=el.dataset.v;render();break;
     case "erp-st":ui.erp.st=el.dataset.v;render();break;
+    case "erp-done":erpQuickDone(id,el.dataset.v,el);break;
     case "erp-new":erpOpen(blankOrder());break;
     case "erp-open":{const o=ERP.orders.find(x=>x.id===el.dataset.id);if(o)erpOpen(o);break}
     case "erp-back":if(erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 저장하지 않고 나가요"))return;erpDraft=null;render();break;
