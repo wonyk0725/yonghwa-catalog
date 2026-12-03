@@ -47,7 +47,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .search{flex:1 1 200px;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px}
 .toggle{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .toggle input{width:16px;height:16px}
-.dlbtns{display:flex;gap:6px;margin-left:auto;flex-shrink:0}.count-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}.count-row .count{margin:0}
+.dlbtns{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0}.dl-lbl{font-size:12.5px;color:var(--muted);margin-right:2px}.dlbtns .btn.dl{padding:4px 10px;font-size:12px}.count-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 12px}.count-row .count{margin:0}
 a.btn{text-decoration:none;color:inherit}
 a.btn.primary{color:var(--accent-ink)}
 .pvw{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;background:var(--sunk);padding:10px;border-radius:8px}
@@ -579,7 +579,7 @@ function card(p){
     </div></article>`;
 }
 function resultsHtml(vs){
-  return `${ui.editing?`<div class="count">편집 중 · 컬러를 누르면 구매가능↔품절이 바뀌어요. 다 고친 뒤 아래 <b>저장</b>을 눌러야 거래처 화면에 반영돼요.</div>`:`<div class="count-row"><div class="count">${vs.length}개 상품${[ui.brand,ui.cats.join(", "),ui.vols.join(", "),ui.prices.join(", ")].filter(x=>x&&x!=="전체").map(x=>" · "+esc(x)).join("")}${ui.prices.length?" <span class='catline'>(공급가 기준, 공급가가 없으면 정가 기준)</span>":""}</div><span class="dlbtns"><button class="btn sm" data-act="export-pdf"${vs.length?"":" disabled"} title="지금 보이는 상품만 PDF로 받기">이 목록 PDF</button><button class="btn sm" data-act="export-xlsx"${vs.length?"":" disabled"} title="지금 보이는 상품만 엑셀로 받기">엑셀</button></span></div>`}
+  return `${ui.editing?`<div class="count">편집 중 · 컬러를 누르면 구매가능↔품절이 바뀌어요. 다 고친 뒤 아래 <b>저장</b>을 눌러야 거래처 화면에 반영돼요.</div>`:`<div class="count-row"><div class="count">${vs.length}개 상품${[ui.brand,ui.cats.join(", "),ui.vols.join(", "),ui.prices.join(", ")].filter(x=>x&&x!=="전체").map(x=>" · "+esc(x)).join("")}${ui.prices.length?" <span class='catline'>(공급가 기준, 공급가가 없으면 정가 기준)</span>":""}</div><span class="dlbtns"><span class="dl-lbl">목록 다운로드</span><button class="btn sm dl" data-act="export-pdf"${vs.length?"":" disabled"} title="지금 보이는 상품만 PDF로 받기">PDF</button><button class="btn sm dl" data-act="export-xlsx"${vs.length?"":" disabled"} title="지금 보이는 상품만 엑셀로 받기">Excel</button></span></div>`}
     <section class="grid" aria-label="상품 목록">${vs.length?vs.map(card).join(""):
       DATA.products.length?`<div class="empty"><strong>조건에 맞는 상품이 없어요</strong>종류나 가격대를 바꾸거나 검색어를 지워 보세요. <button class="btn sm" data-act="reset" style="margin-top:8px">조건 초기화</button></div>`:
       `<div class="empty"><strong>등록된 상품이 없어요</strong>${ui.canEdit?"편집을 누르고 상품을 추가하거나 엑셀에서 붙여넣어 주세요.":"곧 상품이 올라올 예정이에요."}</div>`}</section>`;
