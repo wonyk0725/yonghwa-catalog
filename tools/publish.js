@@ -22,6 +22,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
   const m=doc.match(/<script type="application\/json" id="catalog">([\s\S]*?)<\/script>/);const data=JSON.parse(m[1]);
   // 관리자 전용 값이 섞이지 않았는지 마지막으로 확인
   if(doc.includes('rate:85')){console.error('관리자 기준값 포함 의심');process.exit(1)}
+  if(/trig_[A-Za-z0-9]/.test(doc)){console.error('예약 작업 ID 포함 의심');process.exit(1)}
   for(const bad of ['supplyBase','myPending','"hidden":true','"manual"','"src"']){if(m[1].includes(bad)){console.error('관리자 정보 포함 의심: '+bad);process.exit(1)}}
   // 허용된 항목만 공개: 처음 보는 항목이 생기면 올리지 않고 멈춘다(관리자 정보가 새로 섞였을 가능성)
   const ALLOW={top:["opts","company","updatedAt","products","categories","brandOrder","notices"],
