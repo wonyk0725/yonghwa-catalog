@@ -23,7 +23,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero{background:var(--surface);border-bottom:1px solid var(--line)}
 .hero .wrap{padding-block:26px 18px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
 .hero h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
-.hero h1 span{color:var(--accent)}
+.hero h1 span{color:var(--accent)}.hero h1.home{cursor:pointer;user-select:none}.hero h1.home:hover{opacity:.75}
 .hero .meta{color:var(--muted);font-size:13px;margin-top:4px}
 .contact{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px;font-size:13px;color:var(--muted)}
 .contact .ct{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0}
@@ -608,7 +608,7 @@ function render0(){if(ui.view==="orders"&&ui.canEdit){renderErp();return}ensureN
   const contact=[c.person&&`<b>${esc(c.person)}</b>`,c.phone&&esc(c.phone),c.email&&esc(c.email),c.kakao&&"카카오톡 "+esc(c.kakao)].filter(Boolean);
   document.getElementById("app").innerHTML=`${ui.canEdit&&!ui.editing?adminNav():""}
   <header class="hero"><div class="wrap">
-    <div><h1><span>${esc(c.name||"용화")}</span> 상품리스트</h1><div class="meta">${up?up+" 기준 · ":""}상품 ${DATA.products.filter(p=>!p.hidden).length}종</div></div>
+    <div><h1 class="home" role="button" tabindex="0" title="새로고침" onclick="location.reload()" onkeydown="if(event.key==='Enter')location.reload()"><span>${esc(c.name||"용화")}</span> 상품리스트</h1><div class="meta">${up?up+" 기준 · ":""}상품 ${DATA.products.filter(p=>!p.hidden).length}종</div></div>
     <div class="contact">${contact.length?`<span class="ct"><span class="cl">주문·문의</span>${contact.join('<span class="sep">·</span>')}</span>`:ui.canEdit?`<span>편집 → 회사 정보에서 연락처를 넣어 주세요</span>`:""}
       ${ui.canEdit&&!ui.editing?`<button class="btn sm" data-act="start-edit">편집</button>`:""}</div>
   </div></header>
