@@ -520,7 +520,7 @@ function costOf(p){
   if(c.src==="외부채널"){const xr=+c.xrate;if(!xr||!p.list)return {cost:null,src:"외부채널"};
     const cp=p.brand==="스타벅스"&&couponCat(p)?+st.coupon:0;
     return {cost:Math.round(p.list*xr/100-cp),src:"외부채널",how:`정가×${xr}%${cp?" − 텀블러쿠폰":""} (외부채널)`}}
-  if(p.brand==="스탠리"&&p.list&&(!c.src||c.src==="무신사")){const sr=+st.stanleyRate||87.5;return {cost:Math.round(p.list*sr/100),src:"무신사",how:`정가×${sr}% (무신사 예상)`,auto:true}}
+  if(p.brand==="스탠리"&&p.list&&(!c.src||c.src==="무신사")&&+st.stanleyRate){const sr=+st.stanleyRate;return {cost:Math.round(p.list*sr/100),src:"무신사",how:`정가×${sr}% (무신사 예상)`,auto:true}}
   if(!(c.src==="매장"||c.src==="리저브")||!p.list)return {cost:null,src:c.src||""};
   const base=p.list*(+st.rate/100),star=p.list/10000*(+st.star8/8);
   const couponOk=couponCat(p);
@@ -885,7 +885,7 @@ function openCostSettings(){
   modal("원가 기준 (관리자 전용)",`<p class="hint" style="margin:0">매입 구분이 매장·리저브인 상품의 매입원가 = 정가 × 카드 시세율 − 별쿠폰값 − 텀블러쿠폰값. 여기서 바꾸면 모든 상품에 바로 다시 계산돼요. 거래처에는 보이지 않아요.</p>
     <div class="fg">
     <div class="field"><label for="f-rate">E카드 시세율 (%)</label><input class="inp" id="f-rate" inputmode="decimal" value="${esc(st.rate)}"></div>
-    <div class="field"><label for="f-srate">스탠리 예상 원가율 (%)</label><input class="inp" id="f-srate" inputmode="decimal" value="${esc(st.stanleyRate??87.5)}"><span class="hint">무신사 정가 기준</span></div>
+    <div class="field"><label for="f-srate">스탠리 예상 원가율 (%)</label><input class="inp" id="f-srate" inputmode="decimal" value="${esc(st.stanleyRate??"")}"><span class="hint">무신사 정가 기준</span></div>
     <div class="field"><label for="f-star8">별 8개 교환값 (원)</label><input class="inp" id="f-star8" inputmode="numeric" value="${esc(st.star8)}"></div>
     <div class="field"><label for="f-coupon">텀블러쿠폰값 · 매장 (원)</label><input class="inp" id="f-coupon" inputmode="numeric" value="${esc(st.coupon)}"></div>
     <div class="field"><label for="f-rcoupon">리저브 쿠폰값 (원)</label><input class="inp" id="f-rcoupon" inputmode="numeric" value="${esc(st.reserveCoupon)}"></div>
