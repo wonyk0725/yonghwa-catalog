@@ -136,6 +136,23 @@ a.btn.primary{color:var(--accent-ink)}
   body.has-snav .esave,body.has-snav .cartbar{bottom:calc(env(safe-area-inset-bottom,0px) + 60px)}
   body.has-snav .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 130px)}
 }
+
+.dd{position:relative}.dd>summary{list-style:none;cursor:pointer}.dd>summary::-webkit-details-marker{display:none}
+.ddb{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}.ddm{min-width:40px;justify-content:center;font-size:17px}
+.dd-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:12;min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgb(0 0 0 / .14);padding:6px;display:flex;flex-direction:column}
+.dd-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:7px;font:inherit;color:var(--ink);cursor:pointer}
+.dd-menu button:hover{background:var(--sunk)}.dd-menu small{font-size:12px;color:var(--muted)}.dd-sep{height:1px;background:var(--line);margin:4px 6px}.dd-menu .dd-bad{color:var(--bad)}
+.stepper{list-style:none;margin:0;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.stp>button,.stp>span{display:flex;flex-direction:column;gap:4px;width:100%;border:0;background:transparent;padding:0;text-align:left;font:inherit;color:var(--muted);cursor:pointer}.stp>span{cursor:default}
+.stp i{display:block;height:4px;border-radius:4px;background:var(--line)}.stp b{font-size:13px;font-weight:500}.stp small{font-size:11.5px}
+.stp.done i{background:var(--ok)}.stp.done b{color:var(--ok);font-weight:600}
+.stp.now i{background:var(--accent)}.stp.now b,.stp.now small{color:var(--accent);font-weight:700}
+.stepper.cx{opacity:.5}
+.nx-l{font-size:12.5px;color:var(--muted);margin-left:6px}.nx-b{font-weight:700;padding:9px 16px}
+@media (max-width:600px){.stepper{grid-template-columns:repeat(4,minmax(0,1fr))}.nx-l{display:none}}
+.tx{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:4px 12px}
+.tx-r{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.tx-r:first-child{border-top:0}
+.tx-l{font-size:12.5px;color:var(--muted)}.tx-v{font-family:var(--mono);font-size:13.5px;word-break:break-all}.tx-miss{color:var(--bad);font-family:var(--font)}.tx-s{height:6px}
 .pghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pghead h1{margin:0;font-size:22px;letter-spacing:-.01em}
 .chk{display:flex;flex-direction:column}
 .chk-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
@@ -1351,6 +1368,7 @@ async function buildPoPdf(L,S){
 }
 document.addEventListener("click",e=>{
   if(ui.navMore&&!e.target.closest(".snav")){ui.navMore=false;navRefresh()}
+  document.querySelectorAll("details.dd[open]").forEach(d=>{if(!d.contains(e.target)||e.target.closest(".dd-menu [data-act]"))d.open=false});
   const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,id=el.dataset.id;
   if(a==="view"&&ui.dirty&&el.dataset.v==="orders"){toast("상품리스트에 저장하지 않은 변경이 있어요. 먼저 저장해 주세요");return}
   if(a==="nav-more"){ui.navMore=!ui.navMore;navRefresh();return}
@@ -1416,6 +1434,8 @@ document.addEventListener("click",e=>{
     case "bulk-supply":bulkSupply();break;
     case "toggle-color":{if(!p)break;const c=p.colors.find(x=>x.n===el.dataset.n);if(!c)break;c.ok=!c.ok;el.classList.toggle("out",!c.ok);changed();
       const h=el.closest(".body").querySelector(".colors-h b");if(h)h.textContent=`구매 가능 ${p.colors.filter(x=>x.ok).length}`;break}
+    case "tx-copy":copyText(el.dataset.v);break;
+    case "tx-copy-all":copyText(window.__txAll||"");break;
     case "copy-ok":if(p)copyText(`${p.brand} ${p.name}${p.spec?" "+p.spec:""} 구매 가능 컬러 (${p.colors.filter(c=>c.ok).length}종)\n`+p.colors.filter(c=>c.ok).map(c=>c.n).join("\n"));break;
     case "up":case "down":{const i=DATA.products.findIndex(x=>x.id===id),j=a==="up"?i-1:i+1;if(i<0||j<0||j>=DATA.products.length)break;
       [DATA.products[i],DATA.products[j]]=[DATA.products[j],DATA.products[i]];changed();render();break}
@@ -1525,6 +1545,7 @@ function adminNav(){
     <button class="snav-pub anav-pub d-only" data-act="pub-fire"><span class="snav-dot"></span>공개페이지 반영</button>
   </nav>`;
 }
+function closeDD(){document.querySelectorAll("details.dd[open]").forEach(d=>d.open=false)}
 function navRefresh(){const n=document.querySelector(".snav");if(n){n.outerHTML=adminNav();pubDot()}}
 function navGo(a,v){
   if(a==="nav-set"){if(erpDraft&&erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 나가요"))return;
@@ -1750,16 +1771,48 @@ function renderErp(){
 }
 
 /* --- 수주 편집 --- */
+const STEPL={"매입발주":"매입 발주","입고완료":"입고","출고완료":"출고","계산서":"계산서","명세서":"명세서","정산완료":"입금"};
+function nextStep(o){if(oCancel(o)||!o.no)return "";const f=oFlags(o);return STEPS.find(s=>!f[s])||""}
+function stepperHtml(o){if(!o.no)return "";const f=oFlags(o),nx=nextStep(o),cx=oCancel(o);
+  const it=(l,cls,sub,act)=>`<li class="stp ${cls}">${act?`<button data-act="erp-setst" data-v="${act}" aria-pressed="${cls==="done"}" title="${cls==="done"?"완료 해제":"완료로 표시"}">`:"<span>"}<i></i><b>${cls==="done"?"✓ ":""}${l}</b>${sub?`<small>${sub}</small>`:""}${act?"</button>":"</span>"}</li>`;
+  return `<ol class="stepper${cx?" cx":""}" aria-label="진행 단계">${it("접수","done",esc(String(o.date||"").slice(5).replace("-","/")),"")}${STEPS.map(s=>it(STEPL[s],f[s]?"done":s===nx?"now":"",s===nx?"지금 할 일":s==="출고완료"&&o.shippedAt?esc(o.shippedAt.slice(5).replace("-","/")):"",s)).join("")}</ol>${cx?`<div class="notice warnbox">취소된 주문이에요 · ⋯ 메뉴에서 해제할 수 있어요</div>`:""}`}
+function taxInfo(o){const c=o.client||{},k=oCalc(o),sale=k.sale,sup=Math.round(sale/1.1),tax=sale-sup,L=(o.lines||[]).filter(l=>n0(l.qty));
+  const item=L.length?`${L[0].name}${L[0].spec?" "+L[0].spec:""}${L.length>1?` 외 ${L.length-1}건`:""}`:"";
+  return {c,sale,sup,tax,item,qty:L.reduce((a,l)=>a+n0(l.qty),0),date:o.date||todayStr()}}
+function openTaxInfo(o){const t=taxInfo(o),c=t.c;
+  const row=(l,v,warn)=>`<div class="tx-r"><span class="tx-l">${l}</span><span class="tx-v${warn&&!v?" tx-miss":""}">${v?esc(v):warn?"비어 있어요":"-"}</span>${v?`<button class="btn sm" data-act="tx-copy" data-v="${esc(v)}">복사</button>`:"<span></span>"}</div>`;
+  modal("계산서 정보",`<p class="hint" style="margin:0">${esc(o.no)} · 공급받는자 정보와 금액이에요. 항목 옆 '복사'를 눌러 홈택스·손택스에 붙여 넣으세요.</p>
+    <div class="tx">${row("사업자번호",c.bizNo,1)}${row("상호",c.company,1)}${row("대표자",c.ceo,1)}${row("주소",c.address)}${row("이메일",c.taxEmail||c.email,1)}
+    <span class="tx-s"></span>${row("작성일자",t.date)}${row("품목",t.item)}${row("수량",t.qty?String(t.qty):"")}${row("공급가액",t.sup.toLocaleString("ko-KR"))}${row("세액",t.tax.toLocaleString("ko-KR"))}${row("합계",t.sale.toLocaleString("ko-KR"))}</div>`,
+    `<span class="sp"></span><button class="btn" data-act="tx-copy-all">전체 복사</button><button class="btn primary" data-act="modal-close">닫기</button>`);
+  window.__txAll=`사업자번호\t${c.bizNo||""}\n상호\t${c.company||""}\n대표자\t${c.ceo||""}\n주소\t${c.address||""}\n이메일\t${c.taxEmail||c.email||""}\n작성일자\t${t.date}\n품목\t${t.item}\n수량\t${t.qty}\n공급가액\t${t.sup}\n세액\t${t.tax}\n합계\t${t.sale}`}
+function openStmtMail(o){const c=o.client||{},k=oCalc(o),to=c.email||c.taxEmail||"",me=o.biz==="지에스엠"?"지에스엠":((DATA.company||{}).name||"용화");
+  if(!to)toast("거래처 메일 주소가 비어 있어요 · 받는 사람을 직접 넣어 주세요");
+  const bk=o.biz!=="지에스엠"?bankLine():"";const co=DATA.company||{};
+  const body=`안녕하세요, ${me}입니다.\n\n${o.no} 거래명세서를 보내드립니다.\n합계금액: ${k.sale.toLocaleString("ko-KR")}원 (부가세 포함)\n${bk?`입금 계좌: ${bk}\n`:""}\n확인 부탁드립니다. 감사합니다.\n\n${me}${co.person?" "+co.person:""}${co.phone?" · "+co.phone:""}`;
+  const subj=`[${me}] 거래명세서 – ${o.no} (${String(o.date||"").replace(/-/g,".")})`;
+  const u="https://mail.worksmobile.com/write/popup?"+Object.entries({to,subject:subj,body}).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");
+  window.open(u,"_blank","noopener");toast("명세서 PDF는 '문서 ▾ → 거래명세서 PDF'로 받아 메일에 첨부해 주세요")}
 function erpEditHtml(){const o=erpDraft,c=o.client,k=oCalc(o),cl=clients();
   const inp=(f,v,attr="")=>`<input class="inp" data-ef="${f}" value="${esc(v??"")}" ${attr}>`;
   return `<main class="wrap erp">
   <div class="erp-head"><button class="btn ghost" data-act="erp-back">← 목록</button><h1>${o.no?esc(o.no):"새 수주"}</h1>${stBadges(o)}<span class="sp"></span>
-    ${o.no?`<button class="btn sm" data-act="erp-doc" data-k="order" data-id="__draft">주문서</button><button class="btn sm" data-act="erp-doc" data-k="stmt" data-id="__draft">거래명세서</button><button class="btn sm" data-act="erp-copy">복제</button><button class="btn sm danger" data-act="erp-del">삭제</button>`:""}</div>
+    ${o.no?`<details class="dd"><summary class="btn ddb">문서 <span aria-hidden="true">▾</span></summary><div class="dd-menu" role="menu">
+      <button role="menuitem" data-act="erp-doc" data-k="order" data-id="__draft">주문서 PDF</button>
+      <button role="menuitem" data-act="erp-doc" data-k="stmt" data-id="__draft">거래명세서 PDF</button>
+      <button role="menuitem" data-act="erp-mail"><span>명세서 메일 보내기</span><small>네이버웍스 메일쓰기 창으로 열기</small></button>
+      <span class="dd-sep"></span>
+      <button role="menuitem" data-act="erp-taxinfo"><span>계산서 정보</span><small>홈택스·손택스 입력용 복사</small></button></div></details>
+    <details class="dd"><summary class="btn ddm" aria-label="더보기">⋯</summary><div class="dd-menu" role="menu">
+      <button role="menuitem" data-act="erp-copy">복제해서 새 수주</button>
+      <button role="menuitem" data-act="erp-setst" data-v="취소">${oCancel(o)?"주문 취소 해제":"주문 취소로 표시"}</button>
+      <span class="dd-sep"></span>
+      <button role="menuitem" class="dd-bad" data-act="erp-del">삭제</button></div></details>`:""}</div>
+  ${stepperHtml(o)}
   <section class="ecard"><h2>기본 정보</h2><div class="fg3">
     <div class="field"><label>사업자</label><select class="inp" data-ef="biz">${BIZ.map(b=>`<option ${b===o.biz?"selected":""}>${b}</option>`).join("")}</select></div>
     <div class="field"><label>주문일</label>${inp("date",o.date,'type="date"')}</div>
-    <div class="field"><label>납기일</label><div class="duebox">${o.due==="ASAP"?`<span class="asapv">가능한 빨리 (ASAP)</span>`:inp("due",o.due,'type="date"')}<button type="button" class="btn sm asapb" data-act="erp-asap" aria-pressed="${o.due==="ASAP"}">${o.due==="ASAP"?"날짜로 변경":"ASAP"}</button></div></div></div>
-    <div class="field"><label>진행 상태</label><div class="steps">${STEPS.map(s=>`<button class="step ${oFlags(o)[s]?"on":""}" data-act="erp-setst" data-v="${s}" aria-pressed="${!!oFlags(o)[s]}">${s}</button>`).join("")}<button class="step cancel ${oCancel(o)?"on":""}" aria-pressed="${oCancel(o)}" data-act="erp-setst" data-v="취소">취소</button></div></div></section>
+    <div class="field"><label>납기일</label><div class="duebox">${o.due==="ASAP"?`<span class="asapv">가능한 빨리 (ASAP)</span>`:inp("due",o.due,'type="date"')}<button type="button" class="btn sm asapb" data-act="erp-asap" aria-pressed="${o.due==="ASAP"}">${o.due==="ASAP"?"날짜로 변경":"ASAP"}</button></div></div></div></section>
   <section class="ecard"><div class="h2row"><h2>거래처</h2><span class="sp"></span><button class="btn sm" data-act="erp-cl-pick">저장된 거래처 불러오기</button><label class="checkline small-check"><input type="checkbox" data-ef-keep="1" ${o.keepClient===false?"":"checked"}> 저장할 때 거래처 목록에도 저장</label></div><div class="fg">
     <div class="field"><label>회사명 <span id="eo-clst">${eoClientTag(c)}</span></label>${inp("client.company",c.company,'list="erp-clients" autocomplete="off"')}<datalist id="erp-clients">${[...cl.keys()].map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
     <div class="field"><label>사업자등록번호</label>${inp("client.bizNo",c.bizNo,'inputmode="numeric" placeholder="000-00-00000"')}</div>
@@ -1796,7 +1849,7 @@ function erpEditHtml(){const o=erpDraft,c=o.client,k=oCalc(o),cl=clients();
     <div class="fg4"><div class="field"><label>입금액</label>${inp("paid",n0(o.paid),'type="number" min="0"')}</div>
       <div class="field"><label>&nbsp;</label><button class="btn sm" data-act="erp-paid-full">전액 입금</button></div></div></section>
   <section class="ecard"><h2>메모</h2><textarea class="inp" rows="3" data-ef="memo" placeholder="각인 문구, 컬러, 특이사항 등">${esc(o.memo||"")}</textarea></section>
-  <div class="esave"><span class="dim" id="erp-dirty">${erpDirty?"저장하지 않은 변경이 있어요":""}</span><span class="sp"></span><button class="btn" data-act="erp-back">취소</button><button class="btn primary" data-act="erp-save">저장</button></div>
+  <div class="esave"><span class="dim" id="erp-dirty">${erpDirty?"저장하지 않은 변경이 있어요":""}</span><span class="sp"></span><button class="btn" data-act="erp-back">취소</button>${(()=>{const nx=nextStep(o);return nx?`<button class="btn" data-act="erp-save">저장</button><span class="nx-l">다음 할 일</span><button class="btn primary nx-b" data-act="erp-next" data-v="${nx}">${STEPL[nx]} 완료로 표시</button>`:`<button class="btn primary" data-act="erp-save">저장</button>`})()}</div>
   </main>`}
 const legacyLW=o=>(o.lines||[]).some(l=>n0(l.laser)||n0(l.wrap));
 const optKind=l=>{const p=lineProd(l);return p&&p.opt?p.opt:""};
@@ -2237,6 +2290,9 @@ function erpClick(a,el){
     case "erp-asap":erpDraft.due=erpDraft.due==="ASAP"?"":"ASAP";erpDirty=true;render();break;
     case "erp-ship-same":{const o=erpDraft,c=o.client||{};o.ship=Object.assign({name:"",phone:"",address:""},o.ship||{});o.ship.name=c.person||o.ship.name;o.ship.phone=c.phone||c.tel||o.ship.phone;o.ship.address=c.address||o.ship.address;erpDirty=true;render();break}
     case "erp-calc-view":{const l=erpDraft.lines[+el.dataset.i];if(l&&l.costCalc)viewCalc(l);break}
+    case "erp-next":{const v=el.dataset.v,o=erpDraft;o.flags=Object.assign({},oFlags(o));o.flags[v]=true;if(v==="출고완료")o.shippedAt=todayStr();syncStatus(o);erpDirty=true;render();const b=document.querySelector('.esave [data-act="erp-save"]');if(b)b.click();break}
+    case "erp-mail":closeDD();if(erpDraft)openStmtMail(erpDraft);break;
+    case "erp-taxinfo":closeDD();if(erpDraft)openTaxInfo(erpDraft);break;
     case "erp-setst":{const v=el.dataset.v,o=erpDraft;if(v==="취소")o.cancel=!oCancel(o);else{o.flags=Object.assign({},oFlags(o));o.flags[v]=!o.flags[v];if(v==="출고완료"){if(o.flags[v])o.shippedAt=todayStr();else delete o.shippedAt}}if(o.status==="취소"&&!o.cancel)o.status="";syncStatus(o);erpDirty=true;render();break}
     case "erp-opt-add":{const k=el.dataset.k,op=optProd(k);if(!op){toast("옵션 상품을 찾지 못했어요");break}const last=[...erpDraft.lines].reverse().find(l=>!optKind(l)&&n0(l.qty));
       const nl=lineFromProduct(op,last?n0(last.qty):1);erpDraft.lines=erpDraft.lines.filter(l=>l.pid||String(l.name||"").trim());erpDraft.lines.push(nl);erpDirty=true;render();
