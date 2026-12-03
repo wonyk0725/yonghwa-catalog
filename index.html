@@ -99,6 +99,53 @@ a.btn.primary{color:var(--accent-ink)}
 .tv-load{color:#fff;opacity:.7;padding:80px 0;font-size:14px}body.tv-open{overflow:hidden}
 .dbtns{display:flex;gap:6px}
 .dash{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+/* 관리자 메뉴: PC 왼쪽 세로 / 휴대폰 아래 탭 */
+.snav{position:fixed;z-index:14;background:var(--surface);display:flex;font-family:var(--font)}
+.snav button{font:inherit;color:inherit}
+.snav-i{display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:9px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink)}
+.snav-i:hover{background:var(--sunk)}
+.snav-i[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.snav-n{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.snav-b{margin-left:auto;font-size:11px;font-weight:700;color:#fff;background:var(--bad);border-radius:99px;padding:0 7px;line-height:18px}
+.snav-top{display:flex;align-items:center;gap:10px;padding:4px 10px 18px}
+.snav-logo{width:30px;height:30px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:700}
+.snav-t{display:flex;flex-direction:column;line-height:1.3}.snav-t span{font-size:12px;color:var(--muted)}
+.snav-sp{flex:1}
+.snav-sheet{display:flex;flex-direction:column;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgb(0 0 0 / .12)}
+.snav-m{display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:7px;cursor:pointer}
+.snav-m:hover{background:var(--sunk)}.snav-m svg{width:18px;height:18px}
+.snav-pub{display:flex;align-items:center;gap:8px;border:0;border-top:1px solid var(--line);background:transparent;margin-top:6px;padding:12px;font-size:12.5px;color:var(--muted);cursor:pointer;text-align:left;position:relative}
+.snav-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.snav-pub.need .snav-dot{background:#E03131}.snav-pub.run .snav-dot{background:#F59F00}.snav-pub.need,.snav-pub.run{color:var(--ink);font-weight:600}
+.snav-pub::after{display:none!important}.snav .anav-pub{margin-left:0}
+@media (min-width:900px){
+  .snav{left:0;top:0;bottom:0;width:220px;flex-direction:column;gap:2px;padding:20px 12px 8px;border-right:1px solid var(--line);box-sizing:border-box;overflow-y:auto}
+  body.has-snav{padding-left:220px}
+  .snav .m-only{display:none!important}
+  .snav-sheet{margin:4px 0}
+  body.has-snav .esave,body.has-snav .cartbar,body.has-snav .editbar{left:220px}
+}
+@media (max-width:899px){
+  .snav{left:0;right:0;bottom:0;flex-direction:row;border-top:1px solid var(--line);padding:4px 4px calc(env(safe-area-inset-bottom,0px) + 4px)}
+  .snav-top,.snav-sp,.snav .d-only{display:none!important}
+  .snav-i{flex:1;flex-direction:column;gap:2px;padding:6px 0;font-size:11px;position:relative;min-height:48px;justify-content:center}
+  .snav-i[aria-current="page"]{background:transparent}
+  .snav-n{display:none}.snav-b{position:absolute;top:2px;left:calc(50% + 6px);margin:0;font-size:10px;padding:0 5px;line-height:16px}
+  .snav-sheet{position:absolute;right:8px;bottom:calc(100% + 8px);min-width:200px}
+  body.has-snav{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 64px)}
+  body.has-snav .esave,body.has-snav .cartbar{bottom:calc(env(safe-area-inset-bottom,0px) + 60px)}
+  body.has-snav .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 130px)}
+}
+.pghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pghead h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.chk{display:flex;flex-direction:column}
+.chk-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.chk-row:hover{background:var(--sunk)}
+.chk-tag{flex:none;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--sunk);color:var(--muted)}
+.chk-tag.bad{background:#FDECEA;color:var(--bad)}.chk-tag.warn{background:var(--warn-soft);color:var(--warn)}.chk-tag.info{background:var(--accent-soft);color:var(--accent)}
+.chk-txt{flex:1;display:flex;flex-direction:column;min-width:0}.chk-txt b{font-weight:600}.chk-txt span{font-size:12.5px;color:var(--muted)}
+.dash2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media (max-width:900px){.dash2{grid-template-columns:minmax(0,1fr)}}
+
 .dtiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 .dtile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .dtile span{font-size:13px;color:var(--muted);font-weight:600}.dtile b{font-size:26px;line-height:1.15}.dtile em{font-style:normal;font-size:12px;color:var(--muted)}
@@ -664,8 +711,8 @@ const PUB={state:null};
 function pubHash(){const s=JSON.stringify(publicData());let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))|0;return (x>>>0).toString(36)+"-"+s.length.toString(36)}
 window.__pubHash=()=>pubHash();
 function pubStatus(){if(!PUB.state)return "";const h=pubHash();if(PUB.state.synced===h)return "ok";if(PUB.state.requested===h&&Date.now()-Date.parse(PUB.state.requestedAt||0)<40*60e3)return "run";return "need"}
-function pubDot(){const b=document.querySelector(".anav-pub");if(!b)return;const s=pubStatus();b.classList.toggle("need",s==="need");b.classList.toggle("run",s==="run");
-  b.title=s==="need"?"상품리스트가 바뀌었는데 공개페이지에 아직 반영되지 않았어요":s==="run"?"공개페이지 반영 중이에요":s==="ok"?"공개페이지가 최신이에요":""}
+function pubDot(){document.body.classList.toggle("has-snav",!!document.querySelector(".snav"));document.querySelectorAll(".anav-pub").forEach(b=>{const s=pubStatus();b.classList.toggle("need",s==="need");b.classList.toggle("run",s==="run");
+  b.title=s==="need"?"상품리스트가 바뀌었는데 공개페이지에 아직 반영되지 않았어요":s==="run"?"공개페이지 반영 중이에요":s==="ok"?"공개페이지가 최신이에요":""})}
 let editing=null;
 function openEdit(id){
   const p=id?DATA.products.find(x=>x.id===id):null;
@@ -1303,8 +1350,11 @@ async function buildPoPdf(L,S){
   return {name:S.file("pdf"),data:pdf.output("blob"),pages:pagesImg};
 }
 document.addEventListener("click",e=>{
+  if(ui.navMore&&!e.target.closest(".snav")){ui.navMore=false;navRefresh()}
   const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,id=el.dataset.id;
   if(a==="view"&&ui.dirty&&el.dataset.v==="orders"){toast("상품리스트에 저장하지 않은 변경이 있어요. 먼저 저장해 주세요");return}
+  if(a==="nav-more"){ui.navMore=!ui.navMore;navRefresh();return}
+  if(a==="nav"||a==="nav-set"){ui.navMore=false;navGo(a,el.dataset.v);return}
   if(a==="view"||a.startsWith("erp-")||a.startsWith("cc-")){erpClick(a,el);return}
   if(a==="modal-bg"&&e.target!==el)return;
   const p=id?DATA.products.find(x=>x.id===id):null;
@@ -1448,15 +1498,42 @@ function erpStart(){
   db.collection("admin/erp/orders").onSnapshot(qs=>{
     ERP.orders=qs.docs.map(d=>Object.assign(JSON.parse(JSON.stringify(d.data()||{})),{id:d.id}));
     if(!qs.metadata.fromCache||qs.docs.length){const first=!ERP.ready;ERP.ready=true;ERP.err="";clearTimeout(tm);if(first&&!erpDraft){erpReopen();if(erpDraft)return}}
-    if(ui.view==="orders"&&!erpDraft&&!document.getElementById("modal-root").innerHTML)render();else{const n=document.querySelector(".anav");if(n)n.outerHTML=adminNav()}
+    if(ui.view==="orders"&&!erpDraft&&!document.getElementById("modal-root").innerHTML)render();else navRefresh()
   },e=>{clearTimeout(tm);ERP.ready=true;ERP.err=`수주 데이터를 불러오지 못했어요 (${(e&&e.code)||"오류"}). 새로고침해 주세요.`;if(ui.view==="orders"&&!erpDraft)render()});
 }
+const NAVI={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',orders:'<path d="M9 4h6M8 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2M9 11h6M9 15h6"/>',buy:'<path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/>',products:'<path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.5"/>',clients:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2"/>',books:'<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13M8 7h7M8 11h7"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+const NAVT={dash:"home",list:"orders",buy:"buy",clients:"clients",settle:"books"};
+function navKey(){return ui.view!=="orders"?"products":erpDraft?"orders":(NAVT[ui.erp.tab]||"home")}
 function adminNav(){
-  return `<nav class="anav" aria-label="관리자 메뉴"><div class="wrap"><span class="anav-t">관리자</span>
-    <button class="anav-b" data-act="view" data-v="catalog" aria-pressed="${ui.view!=="orders"}">상품리스트</button>
-    <button class="anav-b" data-act="view" data-v="orders" aria-pressed="${ui.view==="orders"}">수주·발주${(()=>{const n=ERP.ready?buyRows().filter(r=>(r.l.buy||"미발주")==="미발주").length:0;return n?` <span class="nbadge" title="발주할 상품 ${n}건">${n}</span>`:""})()}</button>
-    <button class="anav-b anav-pub" data-act="pub-fire">공개페이지 반영</button></div></nav>`;
+  const k=navKey(),nb=ERP.ready?buyRows().filter(r=>(r.l.buy||"미발주")==="미발주").length:0,act=ERP.ready?ERP.orders.filter(o=>oActive(o)&&oSold(o)).length:0;
+  const ic=n=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAVI[n]}</svg>`;
+  const it=(v,l,b,cls)=>`<button class="snav-i${cls?" "+cls:""}" data-act="nav" data-v="${v}" aria-current="${k===v?"page":"false"}">${ic(v)}<span class="snav-l">${l}</span>${b||""}</button>`;
+  const cnt=n=>n?`<span class="snav-n">${n}</span>`:"",bad=n=>n?`<span class="snav-b">${n}</span>`:"";
+  const more=ui.navMore?`<div class="snav-sheet" role="menu">
+      <button class="snav-m m-only" data-act="nav" data-v="clients">${ic("clients")}거래처</button>
+      <button class="snav-m m-only" data-act="nav" data-v="books">${ic("books")}장부</button>
+      <button class="snav-m" data-act="nav-set" data-v="company">회사 정보</button>
+      <button class="snav-m" data-act="nav-set" data-v="cost">원가 기준</button>
+      <button class="snav-m" data-act="erp-backup">백업 받기 (엑셀)</button>
+      <button class="snav-m anav-pub m-only" data-act="pub-fire">공개페이지 반영</button></div>`:"";
+  return `<nav class="snav" aria-label="관리자 메뉴">
+    <div class="snav-top"><span class="snav-logo">${esc(((DATA.company||{}).name||"용화").slice(0,1))}</span><span class="snav-t"><b>${esc((DATA.company||{}).name||"용화")} 관리자</b><span>용화 · 지에스엠</span></span></div>
+    ${it("home","홈")}${it("orders","수주",cnt(act))}${it("buy","매입",bad(nb))}${it("products","상품")}${it("clients","거래처","","d-only")}${it("books","장부","","d-only")}
+    <span class="snav-sp"></span>
+    <button class="snav-i snav-more${ui.navMore?" open":""}" data-act="nav-more" aria-expanded="${!!ui.navMore}">${ic("set")}<span class="snav-l d-only">설정</span><span class="snav-l m-only">더보기</span></button>
+    ${more}
+    <button class="snav-pub anav-pub d-only" data-act="pub-fire"><span class="snav-dot"></span>공개페이지 반영</button>
+  </nav>`;
 }
+function navRefresh(){const n=document.querySelector(".snav");if(n){n.outerHTML=adminNav();pubDot()}}
+function navGo(a,v){
+  if(a==="nav-set"){if(erpDraft&&erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 나가요"))return;
+    if(ui.view==="orders"&&ui.dirty===0){erpDraft=null;ui.view="catalog"}ui.editing=true;render();window.scrollTo(0,0);if(v==="company")openCompany();else openCostSettings();return}
+  if(v==="products"){if(erpDraft&&erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 나가요"))return;erpDraft=null;ui.view="catalog";ui.editing=false;render();window.scrollTo(0,0);return}
+  if(ui.view!=="orders"&&ui.dirty){toast("상품리스트에 저장하지 않은 변경이 있어요. 먼저 저장해 주세요");return}
+  if(erpDraft&&erpDirty&&!erpArmed("leave","저장하지 않은 변경이 있어요. 한 번 더 누르면 나가요"))return;
+  const T={home:"dash",orders:"list",buy:"buy",clients:"clients",books:"settle"};
+  erpDraft=null;ui.view="orders";ui.editing=false;ui.erp.tab=T[v]||"dash";render();window.scrollTo(0,0)}
 function newOrderNo(biz,date){const pre=(biz==="지에스엠"?"G":"Y")+String(date||todayStr()).replace(/-/g,"").slice(2);
   const used=ERP.orders.map(o=>o.no||"").filter(n=>n.startsWith(pre)).map(n=>parseInt(n.split("-")[1])||0);
   return `${pre}-${pad2((used.length?Math.max(...used):0)+1)}`}
@@ -1503,6 +1580,29 @@ async function erpSetToday(ids,on){let ok=0;const t=todayStr();
   for(const id of ids){const o0=ERP.orders.find(x=>x.id===id);if(!o0)continue;const o=JSON.parse(JSON.stringify(o0));if(on)o.todayWork=t;else delete o.todayWork;
     if(await erpSave(o,true)){Object.assign(o0,o);if(!on)delete o0.todayWork;ok++}}
   return ok}
+function checkItems(OB){
+  const A=OB.filter(o=>oActive(o)&&oSold(o)),out=[],nm=x=>String(x||"").replace(/\s+/g,"").toLowerCase();
+  A.forEach(o=>{const f=oFlags(o),c=o.client||{},co=c.company||"(거래처 미입력)";
+    if(!f["매입발주"]&&o.due){const d=o.due==="ASAP"?-1:ddays(o.due);if(d!==null&&d<=4)out.push({k:"bad",t:"납기",b:`${o.no||""} ${co} · ${o.due==="ASAP"?"ASAP":d<0?`납기 ${-d}일 지남`:d===0?"오늘 납기":`${d}일 남음`}인데 아직 미발주`,s:(o.lines||[]).map(l=>l.name).join(", "),id:o.id,o:0})}
+    const z=(o.lines||[]).filter(l=>!(n0(l.price)>0));if(z.length)out.push({k:"warn",t:"단가",b:`${o.no||""} ${co} · 단가 0원 품목 ${z.length}개`,s:z.map(l=>l.name).join(", "),id:o.id,o:2});
+    if(!f["매입발주"])(o.lines||[]).forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);if(!p||!(p.colors||[]).length||!l.color)return;
+      const toks=String(l.color).split(/[·,\/]/).map(x=>x.trim()).filter(Boolean);
+      toks.forEach(tk=>{const m=tk.match(/^(.+?)\s*(\d+)\s*개?$/),name=m?m[1]:tk,need=m?+m[2]:(toks.length===1?n0(l.qty):0);
+        const cc=p.colors.find(x=>nm(x.n)===nm(name));if(!cc)return;
+        if(!cc.ok)out.push({k:"warn",t:"재고",b:`${o.no||""} ${co} · ${cc.n} 품절`,s:`${p.name}${p.spec?" "+p.spec:""}${need?` · ${need}개 필요`:""}`,id:o.id,o:1});
+        else if(cc.q!=null&&cc.q>1&&need&&cc.q<need)out.push({k:"warn",t:"재고",b:`${o.no||""} ${co} · ${cc.n} ${need}개 필요, 구매가능 ${cc.q}개`,s:`${p.name}${p.spec?" "+p.spec:""}`,id:o.id,o:1});
+        else if(cc.q===1&&need)out.push({k:"warn",t:"재고",b:`${o.no||""} ${co} · ${cc.n} 재고 확인 필요`,s:`${p.name}${p.spec?" "+p.spec:""} · ${need}개 필요, 구매가능 수량 적음`,id:o.id,o:1})})});
+  });
+  const nb={};A.forEach(o=>{const f=oFlags(o),c=o.client||{};if(f["계산서"]||!c.company||String(c.bizNo||"").replace(/\D/g,"").length>=10)return;(nb[c.company]=nb[c.company]||[]).push(o)});
+  Object.entries(nb).forEach(([co,os])=>out.push({k:"",t:"거래처",b:`${co} · 사업자번호 없음`,s:`세금계산서 발행 전에 필요해요 · 수주 ${os.length}건`,id:os[0].id,o:3}));
+  const t=todayStr(),day=+t.slice(8,10);if(day<=10){const d=new Date(t+"T00:00:00");d.setDate(0);const pm=d.toISOString().slice(0,7);
+    const L=OB.filter(o=>oSold(o)&&String(o.date).startsWith(pm)&&!oFlags(o)["계산서"]);
+    if(L.length){const cs=new Set(L.map(o=>(o.client||{}).company));out.push({k:"info",t:"계산서",b:`${+pm.slice(5)}월 계산서 발행 · ${10-day?`D-${10-day}`:"오늘 마감"} (${+t.slice(5,7)}월 10일)`,s:`거래처 ${cs.size}곳 · 수주 ${L.length}건`,go:"todo:계산서",o:4})}}
+  return out.sort((a,b)=>a.o-b.o)}
+function checkHtml(OB){
+  if(!ERP.ready)return "";const L=checkItems(OB);
+  const row=x=>`<button class="chk-row" ${x.go?`data-act="erp-go" data-v="${esc(x.go)}"`:`data-act="erp-open" data-id="${esc(x.id)}"`}><span class="chk-tag ${x.k}">${esc(x.t)}</span><span class="chk-txt"><b>${esc(x.b)}</b>${x.s?`<span>${esc(x.s)}</span>`:""}</span><span class="dim">›</span></button>`;
+  return `<section class="dcard chk"><div class="dch"><h3>확인 필요</h3>${L.length?`<span class="nbadge" style="background:var(--warn)">${L.length}</span>`:""}</div>${L.length?L.slice(0,8).map(row).join("")+(L.length>8?`<div class="dnone">외 ${L.length-8}건</div>`:""):`<div class="dnone">확인할 게 없어요</div>`}</section>`}
 function erpDashHtml(){
   if(!ERP.ready)return `<div class="empty"><strong>불러오는 중이에요…</strong></div>`;
   const OB=ERP.orders.filter(o=>ui.erp.biz==="전체"||o.biz===ui.erp.biz),A=OB.filter(o=>oActive(o)&&oSold(o));
@@ -1521,7 +1621,7 @@ function erpDashHtml(){
   const none=t=>`<div class="dnone">${t}</div>`;
   return `<div class="dash">
     <section class="dtiles">${tiles}</section>
-    ${todayWorkHtml(OB)}
+    <div class="dash2">${checkHtml(OB)}${todayWorkHtml(OB)}</div>
     </div>`}
 function todayOrders(OB){return (OB||ERP.orders.filter(o=>ui.erp.biz==="전체"||o.biz===ui.erp.biz)).filter(isTodayWork).sort((a,b)=>{const x=a.due==="ASAP"?-999:(ddays(a.due)??999),y=b.due==="ASAP"?-999:(ddays(b.due)??999);return x-y||String(a.no).localeCompare(String(b.no))})}
 function todayWorkHtml(OB){const T=todayOrders(OB);
@@ -1628,22 +1728,19 @@ function renderErp(){
   if(erpDraft){app.innerHTML=adminNav()+erpEditHtml();renderBar();return}
   const s=erpSummary(),nb=buyRows().filter(r=>(r.l.buy||"미발주")==="미발주").length;
   const OB=ERP.orders.filter(o=>ui.erp.biz==="전체"||o.biz===ui.erp.biz),cnt=st=>OB.filter(o=>erpStMatch(o,st)).length,chip=(v,l)=>`<button class="chip" data-act="erp-st" data-v="${esc(v)}" aria-pressed="${v===ui.erp.st}">${esc(l)}<span class="n">${cnt(v)}</span></button>`;
+  const TT={dash:"홈",list:"수주",buy:"매입 발주",clients:"거래처",settle:"장부"},tb=ui.erp.tab;
   app.innerHTML=adminNav()+`<main class="wrap erp">
-    <div class="erp-head"><h1>수주·발주 관리</h1><span class="sp"></span>
-      <button class="btn" data-act="erp-backup" title="수주·거래처 전체를 엑셀 파일로 받아 보관해요">백업 받기</button><button class="btn" data-act="erp-import">발주서 엑셀로 등록</button><button class="btn primary" data-act="erp-new">새 수주</button></div>
+    <div class="pghead"><h1>${TT[tb]||"홈"}</h1>${tb==="dash"?`<span class="dim">${(()=>{const d=new Date(todayStr()+"T00:00:00");return `${d.getMonth()+1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`})()}</span>`:""}<span class="sp"></span>
+      <select class="inp sel" data-erpf="biz" aria-label="사업자">${["전체",...BIZ].map(b=>`<option ${b===ui.erp.biz?"selected":""}>${b}</option>`).join("")}</select>
+      ${tb==="list"?`<button class="btn" data-act="erp-import">발주서 엑셀로 등록</button>`:""}${tb==="dash"||tb==="list"?`<button class="btn primary" data-act="erp-new">＋ 새 수주</button>`:""}</div>
     ${ERP.err?`<div class="notice warnbox">${esc(ERP.err)}</div>`:""}
-    <div class="kpis">
+    ${tb==="dash"?`<div class="kpis">
       <div class="kpi"><span>진행 중</span><b>${s.act}건</b></div>
       <div class="kpi"><span>${+s.m.slice(5)}월 매출</span><b>${won(s.sale)||"0원"}</b></div>
       <div class="kpi"><span>${+s.m.slice(5)}월 마진</span><b class="${s.mar<0?"neg":""}">${won(s.mar)||"0원"}</b><em>${s.sale?(s.mar/s.sale*100).toFixed(1)+"%":""}${s.marE?` · 확정 ${won(s.marC)||"0원"} + 예상 ${won(s.marE)}`:""}</em></div>
       <div class="kpi"><span>미수금</span><b class="${s.unpaid?"neg":""}">${won(s.unpaid)||"0원"}</b></div>
       <div class="kpi"><span>납기 3일 이내</span><b class="${s.soon?"warnc":""}">${s.soon}건</b></div>
-    </div>
-    <div class="etabs" role="tablist"><button role="tab" class="etab" data-act="erp-tab" data-v="dash" aria-selected="${ui.erp.tab==="dash"}">대시보드</button><button role="tab" class="etab" data-act="erp-tab" data-v="list" aria-selected="${ui.erp.tab==="list"}">수주 목록</button>
-      <button role="tab" class="etab" data-act="erp-tab" data-v="buy" aria-selected="${ui.erp.tab==="buy"}">매입 발주${nb?` <span class="cnt">${nb}</span>`:""}</button>
-      <button role="tab" class="etab" data-act="erp-tab" data-v="clients" aria-selected="${ui.erp.tab==="clients"}">거래처 <span class="dim">${ERP.clients.length}</span></button>
-      <button role="tab" class="etab" data-act="erp-tab" data-v="settle" aria-selected="${ui.erp.tab==="settle"}">정산·손익</button>
-      <span class="sp"></span><select class="inp sel" data-erpf="biz" aria-label="사업자">${["전체",...BIZ].map(b=>`<option ${b===ui.erp.biz?"selected":""}>${b}</option>`).join("")}</select></div>
+    </div>`:""}
     ${ui.erp.tab==="list"?`<div class="bar"><input class="search" type="search" data-erpf="q" placeholder="거래처, 상품, 수주번호 검색" value="${esc(ui.erp.q)}"></div>
       <div class="chips ochips"><span class="fl">할 일</span>${chip("진행 중","진행 중 전체")}${TODO.map(([v,l])=>chip("todo:"+v,l)).join("")}<span class="ochip-sep"></span>${chip("완료","완료")}${chip("취소","취소")}${chip("전체","전체")}</div>
       <div id="erp-list">${erpListHtml()}</div>`:ui.erp.tab==="dash"?erpDashHtml():ui.erp.tab==="clients"?erpClientsHtml():ui.erp.tab==="settle"?settleHtml():erpBuyHtml()}
@@ -2163,7 +2260,7 @@ render();
   art=a;assets=s;
   let can=false;try{can=!!(u&&await u.canEdit())}catch{}
   ui.canEdit=!!(art&&can);
-  if(ui.canEdit)render();
+  if(ui.canEdit){let dl=false;try{const P=new URLSearchParams(location.search);dl=!!(P.get("b")||P.get("q"))}catch(e){}if(!dl)ui.view="orders";render()}
   if(!ui.canEdit)return;
   db=await window.claude.use("db");
   if(!db)return;
