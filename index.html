@@ -933,7 +933,7 @@ function publicData(){const src=JSON.parse(JSON.stringify(DATA)),d={opts:{laser:
   d.products=(src.products||[]).filter(p=>!p.hidden).map(p=>{const o={};PUB_FIELDS.forEach(k=>{if(p[k]!==undefined)o[k]=p[k]});if(Array.isArray(o.colors))o.colors=o.colors.map(c=>{const x={n:c.n,ok:c.ok};if(c.q!=null)x.q=c.q<=10?1:c.q;if(c.img)x.img=c.img;return x});o.hidden=false;return o});{const pb=new Set(d.products.map(p=>p.brand));if(Array.isArray(d.brandOrder))d.brandOrder=d.brandOrder.filter(b=>pb.has(b));if(d.notices&&typeof d.notices==="object"){const n={};Object.keys(d.notices).forEach(b=>{if(pb.has(b))n[b]=d.notices[b]});d.notices=n}}
   return d}
 function buildPublicDoc(){
-  const src=APP_SRC.replace(/ADMIN=\{ready:false,settings:\{.*?\}\},costs:\{\}\};/s,'ADMIN={ready:false,settings:{catMargins:{}},costs:{}};');
+  const src=APP_SRC.replace(/ADMIN=\{ready:false,settings:\{.*?\}\},costs:\{\}\};/s,'ADMIN={ready:false,settings:{catMargins:{}},costs:{}};').replace(/"trig_[A-Za-z0-9]+"/g,'""');
   const json=JSON.stringify(publicData()).replace(/</g,"\\u003c");
   return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+esc((DATA.company.name||"용화")+" 상품리스트")+'</title>'+FONT_LINKS+
     '<style>'+RESET+'</style><style id="css">'+CSS_SRC+'</style><script>window.__PUBLIC_IMG__=1<\/script></head><body><script type="application/json" id="catalog">'+json+'<\/script>'+
@@ -942,7 +942,7 @@ function buildPublicDoc(){
 async function jpegOf(id){const r=await fetch("/_blob/"+id);if(!r.ok)throw new Error("img "+id);const b=await r.blob();
   const bm=await createImageBitmap(b),s=Math.min(1,1200/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);
   const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.drawImage(bm,0,0,cv.width,cv.height);return await new Promise(ok=>cv.toBlob(ok,"image/jpeg",.88))}
-const PUB_TRIGGER="trig_01D1gcnfa5pPUk8j25Yw9scq",PUB_URL="https://wonyk0725.github.io/yonghwa-catalog/";
+const PUB_TRIGGER="",PUB_URL="https://wonyk0725.github.io/yonghwa-catalog/";
 let pubArm=0,pubBusy=false;
 async function firePublish(){
   if(pubBusy)return;
