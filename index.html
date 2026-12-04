@@ -1652,7 +1652,7 @@ function erpDashHtml(){
 function todayOrders(OB){return (OB||ERP.orders.filter(o=>ui.erp.biz==="전체"||o.biz===ui.erp.biz)).filter(isTodayWork).sort((a,b)=>{const x=a.due==="ASAP"?-999:(ddays(a.due)??999),y=b.due==="ASAP"?-999:(ddays(b.due)??999);return x-y||String(a.no).localeCompare(String(b.no))})}
 function todayWorkHtml(OB){const T=todayOrders(OB);
   let wl=0,ww=0,q=0;T.forEach(o=>{const w=workQty(o);wl+=w.wl;ww+=w.ww;q+=oCalc(o).qty});
-  return `<section class="dcard dtoday"><div class="dch"><h3>오늘 작업 예정</h3><span class="dim small">${T.length?`${T.length}건 · ${q.toLocaleString("ko-KR")}개${wl?` · 각인 ${wl.toLocaleString("ko-KR")}`:""}${ww?` · 포장 ${ww.toLocaleString("ko-KR")}`:""}`:""}</span>${T.length?`<button class="btn sm primary" data-act="erp-tview">주문서 넘겨보기</button>`:""}<button class="btn sm" data-act="erp-go" data-v="진행 중">수주 목록에서 고르기</button></div>
+  return `<section class="dcard dtoday"><div class="dch"><h3>오늘 작업 예정</h3><span class="dim small">${T.length?`${T.length}건 · ${q.toLocaleString("ko-KR")}개${wl?` · 각인 ${wl.toLocaleString("ko-KR")}`:""}${ww?` · 포장 ${ww.toLocaleString("ko-KR")}`:""}`:""}</span>${T.length?`<button class="btn sm primary" data-act="erp-tview">주문서 넘겨보기</button><button class="btn sm" data-act="erp-shipxl">송장 파일</button>`:""}<button class="btn sm" data-act="erp-go" data-v="진행 중">수주 목록에서 고르기</button></div>
   ${T.length?T.map(o=>{const c=o.client||{},k=oCalc(o);return `<div class="drow" role="button" tabindex="0" data-act="erp-open" data-id="${esc(o.id)}">
     <span class="dmain"><b>${esc(c.company||"(거래처 미입력)")}</b> <span class="dim small">${esc(o.no||"")}</span>
       <span class="small">${(o.lines||[]).filter(l=>n0(l.qty)).map(l=>`${esc(l.name)}${l.spec?" "+esc(l.spec):""}${l.color?` <span class="clrtag">${esc(l.color)}</span>`:""} <b>${n0(l.qty).toLocaleString("ko-KR")}개</b>`).join(" · ")}${workTags(o)}</span>
@@ -1728,6 +1728,24 @@ function settleHtml(){
 const XL_HEAD={font:{bold:true,color:{argb:"FFFFFFFF"}},fill:{type:"pattern",pattern:"solid",fgColor:{argb:"FF1F4E5F"}},alignment:{horizontal:"center",vertical:"middle"}};
 function xlSheet(wb,name,heads,rows,widths,money){const ws=wb.addWorksheet(name);ws.addRow(heads);ws.getRow(1).eachCell(c=>Object.assign(c,{style:XL_HEAD}));ws.views=[{state:"frozen",ySplit:1}];
   rows.forEach(r=>ws.addRow(r));(widths||[]).forEach((w,i)=>ws.getColumn(i+1).width=w);(money||[]).forEach(i=>ws.getColumn(i).numFmt='#,##0');ws.autoFilter={from:{row:1,column:1},to:{row:1,column:heads.length}};return ws}
+async function shipXlsx(){if(exporting)return;const T=todayOrders(ERP.orders).filter(o=>!oCancel(o)&&!oFlags(o)["출고완료"]);
+  if(!T.length){toast("송장을 만들 수주가 없어요 (출고완료·취소 제외)");return}exporting=true;
+  try{await loadLib("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",()=>window.ExcelJS);
+    const co=DATA.company||{},wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("송장");
+    const H=["주문번호","받는분","받는분 전화","우편번호","받는분 주소","품목명","내품수량","박스수량","배송메시지","보내는분","보내는분 전화","거래처"];
+    ws.addRow(H);ws.getRow(1).font={bold:true};ws.getRow(1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE2EDF0"}};
+    const miss=[];
+    T.forEach(o=>{const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty));
+      let addr=String(s.address||"").trim(),zip="";const m=addr.match(/^\(?(\d{5})\)?\s*/);if(m){zip=m[1];addr=addr.slice(m[0].length)}
+      const item=L.length?`${L[0].name}${L[0].spec?" "+L[0].spec:""}${L.length>1?` 외 ${L.length-1}종`:""}`:"";
+      const qty=L.reduce((a,l)=>a+n0(l.qty),0);
+      const r=ws.addRow([o.no||"",s.name||"",s.phone||"",zip,addr,item,qty,1,s.memo||"",s.sender||(o.biz==="지에스엠"?"지에스엠":(co.name||"용화")),s.senderPhone||co.phone||"",c.company||""]);
+      if(!addr||!s.name||!s.phone){miss.push(o.no||c.company);r.eachCell({includeEmpty:true},(cl,i)=>{if((i===2&&!s.name)||(i===3&&!s.phone)||(i===5&&!addr))cl.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFDECEA"}}})}});
+    [14,12,15,9,46,32,9,9,30,16,15,20].forEach((w,i)=>ws.getColumn(i+1).width=w);
+    ws.getColumn(3).numFmt="@";ws.getColumn(4).numFmt="@";ws.getColumn(11).numFmt="@";ws.views=[{state:"frozen",ySplit:1}];
+    await saveFile(`송장_${todayStr()}.xlsx`,await wb.xlsx.writeBuffer());
+    toast(miss.length?`송장 ${T.length}건 · 배송정보가 빈 ${miss.length}건은 빨갛게 표시했어요 (${miss.slice(0,3).join(", ")}${miss.length>3?" 외":""})`:`송장 ${T.length}건을 만들었어요 · 박스 수는 엑셀에서 고쳐 주세요`)}
+  catch(e){console.error(e);toast("송장 파일을 만들지 못했어요")}finally{exporting=false}}
 async function settleXlsx(){if(exporting)return;exporting=true;
   try{await loadLib("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",()=>window.ExcelJS);
     const m=ui.erp.sm,L=settleOrders(m),wb=new ExcelJS.Workbook();
@@ -1832,7 +1850,10 @@ function erpEditHtml(){const o=erpDraft,c=o.client,k=oCalc(o),cl=clients();
   <section class="ecard"><div class="h2row"><h2>배송 정보</h2><span class="sp"></span><button class="btn sm" data-act="erp-ship-same">거래처 담당자·소재지로 채우기</button></div><div class="fg">
     <div class="field"><label>수취인</label>${inp("ship.name",(o.ship||{}).name)}</div>
     <div class="field"><label>수취인 연락처</label>${inp("ship.phone",(o.ship||{}).phone,'type="tel" inputmode="tel"')}</div>
-    <div class="field wide"><label>배송 주소</label>${inp("ship.address",(o.ship||{}).address)}</div></div></section>
+    <div class="field wide"><label>배송 주소</label>${inp("ship.address",(o.ship||{}).address)}</div>
+    <div class="field wide"><label>배송 메모 (송장에 들어가요)</label>${inp("ship.memo",(o.ship||{}).memo,'placeholder="예: 사무실 내 전달, 문앞배송 금지"')}</div>
+    <div class="field"><label>보내는 사람 (비우면 우리 회사)</label>${inp("ship.sender",(o.ship||{}).sender,`placeholder="${esc(o.biz==="지에스엠"?"지에스엠":((DATA.company||{}).name||"용화"))}"`)}</div>
+    <div class="field"><label>보내는 사람 연락처</label>${inp("ship.senderPhone",(o.ship||{}).senderPhone,`type="tel" inputmode="tel" placeholder="${esc((DATA.company||{}).phone||"")}"`)}</div></div></section>
   <section class="ecard"><div class="h2row"><h2>품목</h2><span class="sp"></span>
       ${legacyLW(o)?`<label class="fee">각인 단가 <input class="inp" type="number" min="0" data-ef="fee.laser" value="${n0(o.fee.laser)}"></label>
       <label class="fee">포장 단가 <input class="inp" type="number" min="0" data-ef="fee.wrap" value="${n0(o.fee.wrap)}"></label>`:""}</div>
@@ -2295,6 +2316,7 @@ function erpClick(a,el){
     case "erp-asap":erpDraft.due=erpDraft.due==="ASAP"?"":"ASAP";erpDirty=true;render();break;
     case "erp-ship-same":{const o=erpDraft,c=o.client||{};o.ship=Object.assign({name:"",phone:"",address:""},o.ship||{});o.ship.name=c.person||o.ship.name;o.ship.phone=c.phone||c.tel||o.ship.phone;o.ship.address=c.address||o.ship.address;erpDirty=true;render();break}
     case "erp-calc-view":{const l=erpDraft.lines[+el.dataset.i];if(l&&l.costCalc)viewCalc(l);break}
+    case "erp-shipxl":shipXlsx();break;
     case "erp-next":{const v=el.dataset.v,o=erpDraft;o.flags=Object.assign({},oFlags(o));o.flags[v]=true;if(v==="출고완료")o.shippedAt=todayStr();syncStatus(o);erpDirty=true;render();const b=document.querySelector('.esave [data-act="erp-save"]');if(b)b.click();break}
     case "erp-mail":closeDD();if(erpDraft)openStmtMail(erpDraft);break;
     case "erp-taxinfo":closeDD();if(erpDraft)openTaxInfo(erpDraft);break;
