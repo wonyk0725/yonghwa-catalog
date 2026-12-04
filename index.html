@@ -1740,7 +1740,7 @@ const BOXT=[["c","대형"],["a","소형"],["s","극소형"]];
 function shipTargets(){return todayOrders(ERP.orders).filter(o=>!oCancel(o))}
 function boxListOf(o){const s=o.ship||{};if(Array.isArray(s.boxList)&&s.boxList.length)return s.boxList.map(b=>({t:b.t||"c",n:Math.max(1,parseInt(b.n)||1)}));return [{t:s.boxSize||"c",n:Math.max(1,parseInt(s.boxes)||1)}]}
 function shipItem(o){const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty)),K={};
-  L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const k=String((p&&p.cat)||"").split("·")[0]||String(l.name||"상품").trim();K[k]=(K[k]||0)+n0(l.qty)});
+  L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const nm=String(l.name||(p&&p.name)||"상품").trim(),sp=String(l.spec||(p&&p.spec)||"").trim();const k=sp&&!nm.includes(sp)?nm+" "+sp:nm;K[k]=(K[k]||0)+n0(l.qty)});
   return {head:`[${(s.orderer||c.company||"").trim()}]`,body:Object.entries(K).map(([k,q])=>`${k} ${q.toLocaleString("ko-KR")}개`).join(", ")}}
 function openShipCheck(){const T=shipTargets();if(!T.length){toast("송장을 만들 수주가 없어요 (취소 제외)");return}
   window.__shipBox={};T.forEach(o=>window.__shipBox[o.id]=boxListOf(o));
