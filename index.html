@@ -1737,12 +1737,12 @@ const XL_HEAD={font:{bold:true,color:{argb:"FFFFFFFF"}},fill:{type:"pattern",pat
 function xlSheet(wb,name,heads,rows,widths,money){const ws=wb.addWorksheet(name);ws.addRow(heads);ws.getRow(1).eachCell(c=>Object.assign(c,{style:XL_HEAD}));ws.views=[{state:"frozen",ySplit:1}];
   rows.forEach(r=>ws.addRow(r));(widths||[]).forEach((w,i)=>ws.getColumn(i+1).width=w);(money||[]).forEach(i=>ws.getColumn(i).numFmt='#,##0');ws.autoFilter={from:{row:1,column:1},to:{row:1,column:heads.length}};return ws}
 const BOXT=[["c","대형"],["a","소형"],["s","극소형"]];
-function shipTargets(){return todayOrders(ERP.orders).filter(o=>!oCancel(o)&&!oFlags(o)["출고완료"])}
+function shipTargets(){return todayOrders(ERP.orders).filter(o=>!oCancel(o))}
 function boxListOf(o){const s=o.ship||{};if(Array.isArray(s.boxList)&&s.boxList.length)return s.boxList.map(b=>({t:b.t||"c",n:Math.max(1,parseInt(b.n)||1)}));return [{t:s.boxSize||"c",n:Math.max(1,parseInt(s.boxes)||1)}]}
 function shipItem(o){const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty)),K={};
   L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const k=String((p&&p.cat)||"").split("·")[0]||String(l.name||"상품").trim();K[k]=(K[k]||0)+n0(l.qty)});
   return {head:`[${(s.orderer||c.company||"").trim()}]`,body:Object.entries(K).map(([k,q])=>`${k} ${q.toLocaleString("ko-KR")}개`).join(", ")}}
-function openShipCheck(){const T=shipTargets();if(!T.length){toast("송장을 만들 수주가 없어요 (출고완료·취소 제외)");return}
+function openShipCheck(){const T=shipTargets();if(!T.length){toast("송장을 만들 수주가 없어요 (취소 제외)");return}
   window.__shipBox={};T.forEach(o=>window.__shipBox[o.id]=boxListOf(o));
   modal("박스 확인 · 송장 만들기",`<p class="hint" style="margin:0">수주마다 박스 종류와 개수를 확인해 주세요. 정한 값은 수주에 저장돼요.</p><div id="sbx-list" class="sbx"></div><div id="sbx-sum" class="sbx-sum"></div>`,
     `<span class="sp"></span><button class="btn" data-act="modal-close">취소</button><button class="btn primary" data-act="sbx-go">송장 만들기</button>`);
@@ -1764,7 +1764,7 @@ async function shipCommit(){if(exporting)return;const T=shipTargets(),B=window._
   if(fail)toast(`${fail}건은 박스 정보를 저장하지 못했어요 · 송장은 그대로 만들어요`);
   closeModal();await shipXlsx()}
 async function shipXlsx(){if(exporting)return;const T=shipTargets();
-  if(!T.length){toast("송장을 만들 수주가 없어요 (출고완료·취소 제외)");return}exporting=true;
+  if(!T.length){toast("송장을 만들 수주가 없어요 (취소 제외)");return}exporting=true;
   try{await loadLib("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",()=>window.ExcelJS);
     const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Sheet1");const miss=[];let rows=0;
     T.forEach(o=>{const s=o.ship||{},c=o.client||{};
