@@ -1615,9 +1615,6 @@ function workTags(o){const {wl,ww}=workQty(o);return (wl?` <span class="wtag k-l
 const isTodayWork=o=>!!o.todayWork;
 function shipDone(o){const L=o.lines||[],D=L.map(()=>0);(o.shipments||[]).forEach(s=>(s.items||[]).forEach(it=>{const i=+it.i;if(i>=0&&i<D.length)D[i]+=n0(it.qty)}));return D}
 function shipProg(o){const L=o.lines||[],D=shipDone(o);let tot=0,dn=0;L.forEach((l,i)=>{const q=n0(l.qty);tot+=q;dn+=Math.min(q,D[i])});const has=(o.shipments||[]).length>0;return {tot,dn,rest:Math.max(0,tot-dn),has,partial:has&&dn<tot&&!oFlags(o)["출고완료"]}}
-function shipQtys(o){const L=o.lines||[];if(!(o.shipments||[]).length||oFlags(o)["출고완료"]&&!(o.shipments||[]).some(s=>s.date===todayStr()))return L.map(l=>n0(l.qty));
-  const t=(o.shipments||[]).filter(s=>s.date===todayStr());if(t.length){const D=L.map(()=>0);t.forEach(s=>(s.items||[]).forEach(it=>{const i=+it.i;if(i>=0&&i<D.length)D[i]+=n0(it.qty)}));return D}
-  const D=shipDone(o);return L.map((l,i)=>Math.max(0,n0(l.qty)-D[i]))}
 function partTag(o){const g=shipProg(o);return g.partial?` <span class="wtag k-part">부분출고 ${g.dn.toLocaleString("ko-KR")}/${g.tot.toLocaleString("ko-KR")}</span>`:""}
 function selBarHtml(L){const n=ui.erp.sel.size;if(!n)return "";const S=ERP.orders.filter(o=>ui.erp.sel.has(o.id)),allT=S.every(isTodayWork);
   return `<div class="selbar"><b>${n}건 선택</b><span class="dim small">${S.map(o=>esc((o.client||{}).company||o.no)).slice(0,3).join(", ")}${n>3?` 외 ${n-3}`:""}</span><span class="sp"></span>${allT?`<button class="btn sm" data-act="erp-today" data-v="0">오늘 작업에서 빼기</button>`:`<button class="btn sm primary" data-act="erp-today" data-v="1">오늘 작업 예정</button>`}<button class="btn sm ghost" data-act="erp-selclear">선택 해제</button></div>`}
@@ -1750,7 +1747,7 @@ function xlSheet(wb,name,heads,rows,widths,money){const ws=wb.addWorksheet(name)
 const BOXT=[["c","대형"],["a","소형"],["s","극소형"]];
 function shipTargets(){return todayOrders(ERP.orders).filter(o=>!oCancel(o))}
 function boxListOf(o){const s=o.ship||{};if(Array.isArray(s.boxList)&&s.boxList.length)return s.boxList.map(b=>({t:b.t||"c",n:Math.max(1,parseInt(b.n)||1)}));return [{t:s.boxSize||"c",n:Math.max(1,parseInt(s.boxes)||1)}]}
-function shipItem(o){const s=o.ship||{},c=o.client||{},Q=shipQtys(o),L=(o.lines||[]).map((l,i)=>Object.assign({},l,{qty:Q[i]})).filter(l=>n0(l.qty)),K={};
+function shipItem(o){const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty)),K={};
   L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const nm=String(l.name||(p&&p.name)||"상품").trim(),sp=String(l.spec||(p&&p.spec)||"").trim();const k=sp&&!nm.includes(sp)?nm+" "+sp:nm;K[k]=(K[k]||0)+n0(l.qty)});
   return {head:`[${(s.orderer||c.company||"").trim()}]`,body:Object.entries(K).map(([k,q])=>`${k} ${q.toLocaleString("ko-KR")}개`).join(", ")}}
 function openShipCheck(){const T=shipTargets();if(!T.length){toast("송장을 만들 수주가 없어요 (취소 제외)");return}
@@ -2190,11 +2187,14 @@ async function buildOrderDoc(o,kind){
   const font=(x,w,s,f)=>{x.font=`${w} ${s}px ${f||F}`};
   const txt=(x,t,tx,ty,col,al)=>{x.fillStyle=col||INK;x.textAlign=al||"left";x.fillText(String(t??""),tx,ty)};
   const clip=(x,t,maxW)=>{t=String(t||"");if(x.measureText(t).width<=maxW)return t;while(t&&x.measureText(t+"…").width>maxW)t=t.slice(0,-1);return t+"…"};
-  const shipped=kind==="order"&&!oCancel(o)&&!!oFlags(o)["출고완료"];
+  const shipped=kind==="order"&&!oCancel(o)&&!!oFlags(o)["출고완료"],spg=kind==="order"&&!oCancel(o)?shipProg(o):null,partial=!shipped&&spg&&spg.partial;
+  const pstamp=x=>{const R="#D99A00",H0=(o.shipments||[]).slice(-1)[0]||{},sub=`${spg.dn.toLocaleString("ko-KR")}/${spg.tot.toLocaleString("ko-KR")}${H0.date?"  "+H0.date:""}`;x.save();x.translate(W/2,H/2-60);x.rotate(-0.2);x.scale(1.45,1.45);x.globalAlpha=.85;x.strokeStyle=R;x.fillStyle=R;
+    x.lineWidth=8;x.beginPath();x.roundRect(-185,-78,370,156,22);x.stroke();x.lineWidth=3;x.beginPath();x.roundRect(-170,-63,340,126,14);x.stroke();
+    x.textAlign="center";font(x,900,78);x.fillText("부분출고",0,18);font(x,700,26,MONO);x.fillText(sub,0,52);x.restore()};
   const stamp=x=>{const R="#1C5FD6";x.save();x.translate(W/2,H/2-60);x.rotate(-0.2);x.scale(1.45,1.45);x.globalAlpha=.78;x.strokeStyle=R;x.fillStyle=R;
     x.lineWidth=8;x.beginPath();x.roundRect(-185,-78,370,156,22);x.stroke();x.lineWidth=3;x.beginPath();x.roundRect(-170,-63,340,126,14);x.stroke();
     x.textAlign="center";font(x,900,o.shippedAt?78:92);x.fillText("출고완료",0,o.shippedAt?18:32);if(o.shippedAt){font(x,700,26,MONO);x.fillText(o.shippedAt,0,52)}x.restore()};
-  const add=cv=>{if(first&&shipped)stamp(cv.getContext("2d"));if(!first)pdf.addPage();first=false;const u=cv.toDataURL("image/jpeg",.9);pages.push(u);pdf.addImage(u,"JPEG",0,0,210,297,undefined,"FAST")};
+  const add=cv=>{if(first&&shipped)stamp(cv.getContext("2d"));else if(first&&partial)pstamp(cv.getContext("2d"));if(!first)pdf.addPage();first=false;const u=cv.toDataURL("image/jpeg",.9);pages.push(u);pdf.addImage(u,"JPEG",0,0,210,297,undefined,"FAST")};
   const rows=docRows(o),sum=rows.reduce((a,r)=>a+r.amt,0),net=Math.round(sum/1.1),vat=sum-net;
   const cols=st?[["품목",420],["규격",120],["수량",90],["단가",150],["공급가액",160],["세액",156]]:[["품목",470],["규격",130],["수량",100],["단가",180],["금액",216]];
   const xs=[];cols.reduce((a,[,w])=>{xs.push(a);return a+w},M);
