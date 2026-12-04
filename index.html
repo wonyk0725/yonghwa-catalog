@@ -92,7 +92,12 @@ a.btn.primary{color:var(--accent-ink)}
 .dtoday .ddue{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.dtoday .drow .small b{font-weight:700}
 #tview{position:fixed;inset:0;z-index:70;background:#2E3331;display:flex;flex-direction:column}
 .tv-top{display:flex;align-items:center;gap:8px;padding:10px max(14px,env(safe-area-inset-left,0px));color:#fff;flex-wrap:wrap}.tv-top .sp{flex:1}.tv-title{font-size:15px}.tv-cnt{font-size:13px;opacity:.75}
-.tv-top .btn{background:rgb(255 255 255 / .12);color:#fff;border-color:rgb(255 255 255 / .25);min-width:40px}.tv-top .btn:disabled{opacity:.35}.tv-top .tv-ship{background:#1C5FD6;border-color:#1C5FD6;font-weight:700;padding-inline:14px}.tv-top .tv-ship.on{background:rgb(255 255 255 / .12);border-color:#7FA6EE;color:#BFD3F7;font-weight:600}
+.tv-top .btn{background:rgb(255 255 255 / .12);color:#fff;border-color:rgb(255 255 255 / .25);min-width:40px}.tv-top .btn:disabled{opacity:.35}.tv-top .tv-ship{background:#1C5FD6;border-color:#1C5FD6;font-weight:700;padding-inline:14px}.tv-top .tv-ship.on{background:rgb(255 255 255 / .12);border-color:#7FA6EE;color:#BFD3F7;font-weight:600}.tv-top .tv-part.on{border-color:#E8B04A;color:#F5D08A}
+.tv-panel{position:absolute;inset:0;background:rgb(0 0 0 / .45);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
+.tvp-box{background:var(--surface,#fff);color:var(--ink,#111);border-radius:14px;padding:18px;width:min(520px,100%);max-height:90%;overflow:auto;box-shadow:0 10px 40px rgb(0 0 0 / .3)}.tvp-box h3{margin:0 0 4px;font-size:17px}
+.tvp-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#ddd)}.tvp-row>span{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.tvp-row input{width:96px;font-size:18px;padding:8px;text-align:right}
+.tvp-hist{margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#ddd);display:flex;flex-direction:column;gap:4px}.tvp-act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.wtag.k-part{background:#FAEBD3;color:#8A5300}
 .tv-track{flex:1;display:flex;overflow-x:hidden;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y pinch-zoom}.tv-track::-webkit-scrollbar{display:none}
 .tv-slide{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overscroll-behavior:contain}
 .tv-pages{display:flex;flex-direction:column;align-items:center;gap:12px;padding:4px 12px 24px}.tv-pages img{width:100%;max-width:900px;background:#fff;border-radius:4px;box-shadow:0 4px 18px rgb(0 0 0 / .35)}
@@ -1606,8 +1611,14 @@ const stBadge=s=>`<span class="ost ost-${OSTAT.indexOf(s)}">${esc(s)}</span>`;
 function dueHtml(o){if(o.due==="ASAP"){const dn=oCancel(o)||!!oFlags(o)["출고완료"];return dn?`<span class="dim">ASAP</span>`:`<b class="neg">ASAP</b>`}const d=ddays(o.due);if(d===null)return `<span class="dim">-</span>`;const done=oCancel(o)||!!oFlags(o)["출고완료"];
   return `${esc(o.due.slice(5).replace("-","/"))}${done?"":d<0?` <b class="neg">D+${-d}</b>`:d<=3?` <b class="warnc">D-${d}</b>`:` <span class="dim">D-${d}</span>`}`}
 function workQty(o){let wl=0,ww=0;(o.lines||[]).forEach(l=>{const k=optKind(l);if(k==="laser")wl+=n0(l.qty);else if(k==="wrap")ww+=n0(l.qty);wl+=n0(l.laser);ww+=n0(l.wrap)});return {wl,ww}}
-function workTags(o){const {wl,ww}=workQty(o);return (wl?` <span class="wtag k-laser">각인 ${wl.toLocaleString("ko-KR")}</span>`:"")+(ww?` <span class="wtag k-wrap">포장 ${ww.toLocaleString("ko-KR")}</span>`:"")}
+function workTags(o){const {wl,ww}=workQty(o);return (wl?` <span class="wtag k-laser">각인 ${wl.toLocaleString("ko-KR")}</span>`:"")+(ww?` <span class="wtag k-wrap">포장 ${ww.toLocaleString("ko-KR")}</span>`:"")+partTag(o)}
 const isTodayWork=o=>!!o.todayWork;
+function shipDone(o){const L=o.lines||[],D=L.map(()=>0);(o.shipments||[]).forEach(s=>(s.items||[]).forEach(it=>{const i=+it.i;if(i>=0&&i<D.length)D[i]+=n0(it.qty)}));return D}
+function shipProg(o){const L=o.lines||[],D=shipDone(o);let tot=0,dn=0;L.forEach((l,i)=>{const q=n0(l.qty);tot+=q;dn+=Math.min(q,D[i])});const has=(o.shipments||[]).length>0;return {tot,dn,rest:Math.max(0,tot-dn),has,partial:has&&dn<tot&&!oFlags(o)["출고완료"]}}
+function shipQtys(o){const L=o.lines||[];if(!(o.shipments||[]).length||oFlags(o)["출고완료"]&&!(o.shipments||[]).some(s=>s.date===todayStr()))return L.map(l=>n0(l.qty));
+  const t=(o.shipments||[]).filter(s=>s.date===todayStr());if(t.length){const D=L.map(()=>0);t.forEach(s=>(s.items||[]).forEach(it=>{const i=+it.i;if(i>=0&&i<D.length)D[i]+=n0(it.qty)}));return D}
+  const D=shipDone(o);return L.map((l,i)=>Math.max(0,n0(l.qty)-D[i]))}
+function partTag(o){const g=shipProg(o);return g.partial?` <span class="wtag k-part">부분출고 ${g.dn.toLocaleString("ko-KR")}/${g.tot.toLocaleString("ko-KR")}</span>`:""}
 function selBarHtml(L){const n=ui.erp.sel.size;if(!n)return "";const S=ERP.orders.filter(o=>ui.erp.sel.has(o.id)),allT=S.every(isTodayWork);
   return `<div class="selbar"><b>${n}건 선택</b><span class="dim small">${S.map(o=>esc((o.client||{}).company||o.no)).slice(0,3).join(", ")}${n>3?` 외 ${n-3}`:""}</span><span class="sp"></span>${allT?`<button class="btn sm" data-act="erp-today" data-v="0">오늘 작업에서 빼기</button>`:`<button class="btn sm primary" data-act="erp-today" data-v="1">오늘 작업 예정</button>`}<button class="btn sm ghost" data-act="erp-selclear">선택 해제</button></div>`}
 async function erpSetToday(ids,on){let ok=0;const t=todayStr();
@@ -1739,7 +1750,7 @@ function xlSheet(wb,name,heads,rows,widths,money){const ws=wb.addWorksheet(name)
 const BOXT=[["c","대형"],["a","소형"],["s","극소형"]];
 function shipTargets(){return todayOrders(ERP.orders).filter(o=>!oCancel(o))}
 function boxListOf(o){const s=o.ship||{};if(Array.isArray(s.boxList)&&s.boxList.length)return s.boxList.map(b=>({t:b.t||"c",n:Math.max(1,parseInt(b.n)||1)}));return [{t:s.boxSize||"c",n:Math.max(1,parseInt(s.boxes)||1)}]}
-function shipItem(o){const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty)),K={};
+function shipItem(o){const s=o.ship||{},c=o.client||{},Q=shipQtys(o),L=(o.lines||[]).map((l,i)=>Object.assign({},l,{qty:Q[i]})).filter(l=>n0(l.qty)),K={};
   L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const nm=String(l.name||(p&&p.name)||"상품").trim(),sp=String(l.spec||(p&&p.spec)||"").trim();const k=sp&&!nm.includes(sp)?nm+" "+sp:nm;K[k]=(K[k]||0)+n0(l.qty)});
   return {head:`[${(s.orderer||c.company||"").trim()}]`,body:Object.entries(K).map(([k,q])=>`${k} ${q.toLocaleString("ko-KR")}개`).join(", ")}}
 function openShipCheck(){const T=shipTargets();if(!T.length){toast("송장을 만들 수주가 없어요 (취소 제외)");return}
@@ -2251,7 +2262,7 @@ function odocShipBtn(id,kind){if(kind!=="order"||id==="__draft")return "";const 
 function openTodayViewer(startId){const T=todayOrders();if(!T.length){toast("오늘 작업 예정이 없어요");return}
   closeTodayViewer();const start=Math.max(0,T.findIndex(o=>o.id===startId));
   const v=document.createElement("div");v.id="tview";v.setAttribute("role","dialog");v.setAttribute("aria-label","오늘 작업 주문서");
-  v.innerHTML=`<div class="tv-top"><b class="tv-title"></b><span class="tv-cnt"></span><span class="sp"></span><button class="btn sm tv-ship" data-tv="ship"></button><button class="btn sm" data-tv="prev" aria-label="이전 주문서">‹</button><button class="btn sm" data-tv="next" aria-label="다음 주문서">›</button><button class="btn sm" data-tv="close">닫기</button></div>
+  v.innerHTML=`<div class="tv-top"><b class="tv-title"></b><span class="tv-cnt"></span><span class="sp"></span><button class="btn sm tv-part" data-tv="part">부분출고</button><button class="btn sm tv-ship" data-tv="ship"></button><button class="btn sm" data-tv="prev" aria-label="이전 주문서">‹</button><button class="btn sm" data-tv="next" aria-label="다음 주문서">›</button><button class="btn sm" data-tv="close">닫기</button></div>
     <div class="tv-track">${T.map((o,i)=>`<section class="tv-slide" data-i="${i}"><div class="tv-pages"><div class="tv-load">주문서를 만드는 중이에요…</div></div></section>`).join("")}</div>`;
   document.body.appendChild(v);document.body.classList.add("tv-open");
   const tr=v.querySelector(".tv-track"),done=new Set();let cur=-1;
@@ -2262,7 +2273,25 @@ function openTodayViewer(startId){const T=todayOrders();if(!T.length){toast("오
     shipBtn();v.querySelector('[data-tv="prev"]').disabled=i===0;v.querySelector('[data-tv="next"]').disabled=i===T.length-1;
     load(i).then(()=>{load(i+1);load(i-1)})};
   const shipBtn=()=>{const o=ERP.orders.find(x=>x.id===T[cur].id)||T[cur],on=!!oFlags(o)["출고완료"],b=v.querySelector('[data-tv="ship"]');
-    b.textContent=on?`출고완료됨 ${o.shippedAt?String(o.shippedAt).slice(5).replace("-","/"):""} · 해제`:"출고완료";b.classList.toggle("on",on)};
+    b.textContent=on?`출고완료됨 ${o.shippedAt?String(o.shippedAt).slice(5).replace("-","/"):""} · 해제`:"출고완료";b.classList.toggle("on",on);
+    const g=shipProg(o),pb=v.querySelector('[data-tv="part"]');pb.hidden=on&&!g.has;pb.textContent=g.has?`부분출고 ${g.dn.toLocaleString("ko-KR")}/${g.tot.toLocaleString("ko-KR")}`:"부분출고";pb.classList.toggle("on",g.has)};
+  const part=()=>{const o0=ERP.orders.find(x=>x.id===T[cur].id);if(!o0)return;const i=cur,D=shipDone(o0),L=o0.lines||[];
+    const P=document.createElement("div");P.className="tv-panel";const H=o0.shipments||[];
+    P.innerHTML=`<div class="tvp-box" role="dialog" aria-label="부분출고"><h3>부분출고 · ${esc(o0.no||"")}</h3><p class="dim small" style="margin:0 0 8px">오늘 보내는 수량을 넣어 주세요. 다 보내면 출고완료로 바뀌어요.</p>
+      ${L.map((l,k)=>{const q=n0(l.qty);if(!q)return "";const r=Math.max(0,q-D[k]);return `<label class="tvp-row"><span><b>${esc(l.name||"")}${l.spec?" "+esc(l.spec):""}${l.color?" · "+esc(l.color):""}</b><span class="dim small">주문 ${q.toLocaleString("ko-KR")} · 보냄 ${D[k].toLocaleString("ko-KR")} · 남음 ${r.toLocaleString("ko-KR")}</span></span><input type="number" inputmode="numeric" min="0" max="${r}" value="${r}" data-k="${k}"></label>`}).join("")}
+      ${H.length?`<div class="tvp-hist"><b class="small">출고 기록</b>${H.map((h,j)=>`<div class="small">${esc(String(h.date||"").slice(5).replace("-","/"))} · ${(h.items||[]).map(it=>`${esc(it.name||"")} ${n0(it.qty).toLocaleString("ko-KR")}개`).join(", ")} <button class="btn sm ghost" data-tvp="del" data-j="${j}">삭제</button></div>`).join("")}</div>`:""}
+      <div class="tvp-act"><button class="btn" data-tvp="x">닫기</button><button class="btn primary" data-tvp="ok">저장</button></div></div>`;
+    v.appendChild(P);
+    const save=async o=>{const ok=await erpSave(o,true);if(ok){Object.assign(o0,o);if(!o.shippedAt)delete o0.shippedAt;T[i]=o0;if(i===cur)shipBtn();done.delete(i);load(i);if(ui.view==="orders"&&!erpDraft)render()}return ok};
+    P.addEventListener("click",async e=>{const b=e.target.closest("[data-tvp]");if(!b){if(e.target===P)P.remove();return}const a=b.dataset.tvp;
+      if(a==="x"){P.remove();return}
+      const o=JSON.parse(JSON.stringify(o0));o.flags=Object.assign({},oFlags(o));o.shipments=(o.shipments||[]).slice();
+      if(a==="del"){o.shipments.splice(+b.dataset.j,1);if(o.flags["출고완료"]&&shipProg(o).dn<shipProg(o).tot){delete o.flags["출고완료"];delete o.shippedAt}
+        b.disabled=true;if(await save(o)){P.remove();toast("출고 기록을 지웠어요");part()}else b.disabled=false;return}
+      const items=[...P.querySelectorAll("input[data-k]")].map(x=>{const k=+x.dataset.k,l=L[k];return {i:k,name:(l.name||"")+(l.spec?" "+l.spec:""),qty:Math.max(0,Math.min(n0(l.qty)-D[k],parseInt(x.value)||0))}}).filter(x=>x.qty>0);
+      if(!items.length){toast("보낼 수량을 넣어 주세요");return}
+      o.shipments.push({date:todayStr(),items});const g=shipProg(o);if(g.dn>=g.tot){o.flags["출고완료"]=true;o.shippedAt=todayStr()}
+      b.disabled=true;if(await save(o)){P.remove();toast(g.dn>=g.tot?`${o.no} 모두 보내서 출고완료로 바꿨어요`:`${o.no} 부분출고 ${g.dn.toLocaleString("ko-KR")}/${g.tot.toLocaleString("ko-KR")} · 남은 ${g.rest.toLocaleString("ko-KR")}개`)}else b.disabled=false})};
   const ship=async b=>{const o0=ERP.orders.find(x=>x.id===T[cur].id);if(!o0)return;const on=!oFlags(o0)["출고완료"],i=cur;
     const o=JSON.parse(JSON.stringify(o0));o.flags=Object.assign({},oFlags(o));if(on){o.flags["출고완료"]=true;o.shippedAt=todayStr()}else{delete o.flags["출고완료"];delete o.shippedAt}
     b.disabled=true;const ok=await erpSave(o,true);b.disabled=false;
@@ -2273,7 +2302,7 @@ function openTodayViewer(startId){const T=todayOrders();if(!T.length){toast("오
   let sx=0,sy=0,multi=false;tr.addEventListener("touchstart",e=>{multi=e.touches.length>1;const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
   tr.addEventListener("touchmove",e=>{if(e.touches.length>1)multi=true},{passive:true});
   tr.addEventListener("touchend",e=>{if(multi||e.touches.length)return;if(window.visualViewport&&visualViewport.scale>1.05)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3)go(cur+(dx<0?1:-1))},{passive:true});
-  v.addEventListener("click",e=>{const b=e.target.closest("[data-tv]");if(!b)return;const a=b.dataset.tv;if(a==="close")closeTodayViewer();else if(a==="ship")ship(b);else go(cur+(a==="next"?1:-1))});
+  v.addEventListener("click",e=>{const b=e.target.closest("[data-tv]");if(!b)return;const a=b.dataset.tv;if(a==="close")closeTodayViewer();else if(a==="ship")ship(b);else if(a==="part")part();else go(cur+(a==="next"?1:-1))});
   v._key=e=>{if(e.key==="ArrowRight")go(cur+1);else if(e.key==="ArrowLeft")go(cur-1);else if(e.key==="Escape")closeTodayViewer()};document.addEventListener("keydown",v._key);
   v._rs=()=>tr.scrollLeft=cur*tr.clientWidth;window.addEventListener("resize",v._rs);
   requestAnimationFrame(()=>{tr.scrollLeft=start*tr.clientWidth;show(start)})}
