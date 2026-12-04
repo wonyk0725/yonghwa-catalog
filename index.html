@@ -1734,10 +1734,10 @@ async function shipXlsx(){if(exporting)return;const T=todayOrders(ERP.orders).fi
     const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Sheet1");const miss=[];let rows=0;
     T.forEach(o=>{const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty));
       const addr=String(s.address||"").trim().replace(/^\(?\d{5}\)?\s*/,"");
-      const p=L[0]&&L[0].pid&&DATA.products.find(x=>x.id===L[0].pid);const kind=String((p&&p.cat)||"").split("·")[0];
-      const item=`[${c.company||""}]${kind}`;const n=Math.max(1,parseInt(s.boxes)||1),sz=s.boxSize||"c";
+      const K={};L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const k=String((p&&p.cat)||"").split("·")[0]||String(l.name||"상품").trim();K[k]=(K[k]||0)+n0(l.qty)});
+      const item=`[${(s.orderer||c.company||"").trim()}]${Object.entries(K).map(([k,q])=>`${k} ${q.toLocaleString("ko-KR")}개`).join(", ")}`;const n=Math.max(1,parseInt(s.boxes)||1),sz=s.boxSize||"c";
       if(!addr||!s.name||!s.phone)miss.push(o.no||c.company);
-      for(let i=0;i<n;i++){const r=ws.addRow([s.name||"",s.phone||"",null,null,null,addr,1,item,sz,"신용"]);rows++;
+      for(let i=0;i<n;i++){const r=ws.addRow([s.name||"",s.phone||"",null,null,null,addr,1,n>1?`${item} (${i+1}/${n})`:item,sz,"신용"]);rows++;
         if(!addr||!s.name||!s.phone)[1,2,6].forEach(k=>{if(!r.getCell(k).value)r.getCell(k).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFDECEA"}}})}});
     ws.getColumn(1).width=13.75;ws.getColumn(6).width=72.4;ws.getColumn(8).width=57.6;ws.getColumn(2).numFmt="@";
     await saveFile(`송장_${todayStr()}.xlsx`,await wb.xlsx.writeBuffer());
@@ -1848,11 +1848,10 @@ function erpEditHtml(){const o=erpDraft,c=o.client,k=oCalc(o),cl=clients();
     <div class="field"><label>수취인</label>${inp("ship.name",(o.ship||{}).name)}</div>
     <div class="field"><label>수취인 연락처</label>${inp("ship.phone",(o.ship||{}).phone,'type="tel" inputmode="tel"')}</div>
     <div class="field wide"><label>배송 주소</label>${inp("ship.address",(o.ship||{}).address)}</div>
-    <div class="field wide"><label>배송 메모 (송장에 들어가요)</label>${inp("ship.memo",(o.ship||{}).memo,'placeholder="예: 사무실 내 전달, 문앞배송 금지"')}</div>
+    <div class="field wide"><label>배송 메모</label>${inp("ship.memo",(o.ship||{}).memo,'placeholder="예: 사무실 내 전달, 문앞배송 금지"')}</div>
     <div class="field"><label>박스 수 (송장 줄 수)</label>${inp("ship.boxes",(o.ship||{}).boxes,'type="number" min="1" inputmode="numeric" placeholder="1"')}</div>
-    <div class="field"><label>박스 구분 (송장 I열)</label><select class="inp" data-ef="ship.boxSize">${["c","a","s"].map(v=>`<option ${((o.ship||{}).boxSize||"c")===v?"selected":""}>${v}</option>`).join("")}</select></div>
-    <div class="field"><label>보내는 사람 (비우면 우리 회사)</label>${inp("ship.sender",(o.ship||{}).sender,`placeholder="${esc(o.biz==="지에스엠"?"지에스엠":((DATA.company||{}).name||"용화"))}"`)}</div>
-    <div class="field"><label>보내는 사람 연락처</label>${inp("ship.senderPhone",(o.ship||{}).senderPhone,`type="tel" inputmode="tel" placeholder="${esc((DATA.company||{}).phone||"")}"`)}</div></div></section>
+    <div class="field"><label>박스 구분 (송장 I열)</label><select class="inp" data-ef="ship.boxSize">${[["c","대형"],["a","소형"],["s","극소형"]].map(([v,l])=>`<option value="${v}" ${((o.ship||{}).boxSize||"c")===v?"selected":""}>${v} · ${l}</option>`).join("")}</select></div>
+    <div class="field"><label>발주처 (송장 품목명용 · 비우면 거래처명)</label>${inp("ship.orderer",(o.ship||{}).orderer,`placeholder="${esc((o.client||{}).company||"")}"`)}</div></div></section>
   <section class="ecard"><div class="h2row"><h2>품목</h2><span class="sp"></span>
       ${legacyLW(o)?`<label class="fee">각인 단가 <input class="inp" type="number" min="0" data-ef="fee.laser" value="${n0(o.fee.laser)}"></label>
       <label class="fee">포장 단가 <input class="inp" type="number" min="0" data-ef="fee.wrap" value="${n0(o.fee.wrap)}"></label>`:""}</div>
