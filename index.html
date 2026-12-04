@@ -153,6 +153,11 @@ a.btn.primary{color:var(--accent-ink)}
 .tx{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:4px 12px}
 .tx-r{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.tx-r:first-child{border-top:0}
 .tx-l{font-size:12.5px;color:var(--muted)}.tx-v{font-family:var(--mono);font-size:13.5px;word-break:break-all}.tx-miss{color:var(--bad);font-family:var(--font)}.tx-s{height:6px}
+.sbx{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto}
+.sbx-o{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.sbx-o.bad{border-color:var(--bad);background:#FDF5F4}
+.sbx-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.sbx-b{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.sbx-r{display:inline-flex;align-items:center;gap:6px}.sbx .sbx-n{width:72px;flex:none;text-align:right;padding:5px 8px}.sbx select.sel{width:auto;min-width:124px;flex:none}
+.sbx-sum{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:var(--sunk);border-radius:10px;padding:10px 12px}.sbx-t b{font-family:var(--mono);font-size:16px;color:var(--accent)}
 .pghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pghead h1{margin:0;font-size:22px;letter-spacing:-.01em}
 .chk{display:flex;flex-direction:column}
 .chk-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
@@ -1437,6 +1442,9 @@ document.addEventListener("click",e=>{
     case "bulk-supply":bulkSupply();break;
     case "toggle-color":{if(!p)break;const c=p.colors.find(x=>x.n===el.dataset.n);if(!c)break;c.ok=!c.ok;el.classList.toggle("out",!c.ok);changed();
       const h=el.closest(".body").querySelector(".colors-h b");if(h)h.textContent=`구매 가능 ${p.colors.filter(x=>x.ok).length}`;break}
+    case "sbx-add":{const L=window.__shipBox[el.dataset.id];L.push({t:"a",n:1});shipCheckRender();break}
+    case "sbx-del":{const L=window.__shipBox[el.dataset.id];L.splice(+el.dataset.i,1);shipCheckRender();break}
+    case "sbx-go":shipCommit();break;
     case "tx-copy":copyText(el.dataset.v);break;
     case "tx-copy-all":copyText(window.__txAll||"");break;
     case "copy-ok":if(p)copyText(`${p.brand} ${p.name}${p.spec?" "+p.spec:""} 구매 가능 컬러 (${p.colors.filter(c=>c.ok).length}종)\n`+p.colors.filter(c=>c.ok).map(c=>c.n).join("\n"));break;
@@ -1444,7 +1452,7 @@ document.addEventListener("click",e=>{
       [DATA.products[i],DATA.products[j]]=[DATA.products[j],DATA.products[i]];changed();render();break}
   }
 });
-document.addEventListener("input",e=>{
+document.addEventListener("input",e=>{const sb=e.target.closest&&e.target.closest("[data-sbx]");if(sb&&window.__shipBox){const L=window.__shipBox[sb.dataset.id];if(L&&L[+sb.dataset.i]){if(sb.dataset.sbx==="n")L[+sb.dataset.i].n=Math.max(1,parseInt(sb.value)||1);else L[+sb.dataset.i].t=sb.value;shipCheckSum()}return}
   if(erpInput(e.target))return;
   if(cartInput(e.target))return;
   if(e.target.id==="q"){ui.q=e.target.value;renderResults()}
@@ -1728,20 +1736,45 @@ function settleHtml(){
 const XL_HEAD={font:{bold:true,color:{argb:"FFFFFFFF"}},fill:{type:"pattern",pattern:"solid",fgColor:{argb:"FF1F4E5F"}},alignment:{horizontal:"center",vertical:"middle"}};
 function xlSheet(wb,name,heads,rows,widths,money){const ws=wb.addWorksheet(name);ws.addRow(heads);ws.getRow(1).eachCell(c=>Object.assign(c,{style:XL_HEAD}));ws.views=[{state:"frozen",ySplit:1}];
   rows.forEach(r=>ws.addRow(r));(widths||[]).forEach((w,i)=>ws.getColumn(i+1).width=w);(money||[]).forEach(i=>ws.getColumn(i).numFmt='#,##0');ws.autoFilter={from:{row:1,column:1},to:{row:1,column:heads.length}};return ws}
-async function shipXlsx(){if(exporting)return;const T=todayOrders(ERP.orders).filter(o=>!oCancel(o)&&!oFlags(o)["출고완료"]);
+const BOXT=[["c","대형"],["a","소형"],["s","극소형"]];
+function shipTargets(){return todayOrders(ERP.orders).filter(o=>!oCancel(o)&&!oFlags(o)["출고완료"])}
+function boxListOf(o){const s=o.ship||{};if(Array.isArray(s.boxList)&&s.boxList.length)return s.boxList.map(b=>({t:b.t||"c",n:Math.max(1,parseInt(b.n)||1)}));return [{t:s.boxSize||"c",n:Math.max(1,parseInt(s.boxes)||1)}]}
+function shipItem(o){const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty)),K={};
+  L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const k=String((p&&p.cat)||"").split("·")[0]||String(l.name||"상품").trim();K[k]=(K[k]||0)+n0(l.qty)});
+  return {head:`[${(s.orderer||c.company||"").trim()}]`,body:Object.entries(K).map(([k,q])=>`${k} ${q.toLocaleString("ko-KR")}개`).join(", ")}}
+function openShipCheck(){const T=shipTargets();if(!T.length){toast("송장을 만들 수주가 없어요 (출고완료·취소 제외)");return}
+  window.__shipBox={};T.forEach(o=>window.__shipBox[o.id]=boxListOf(o));
+  modal("박스 확인 · 송장 만들기",`<p class="hint" style="margin:0">수주마다 박스 종류와 개수를 확인해 주세요. 정한 값은 수주에 저장돼요.</p><div id="sbx-list" class="sbx"></div><div id="sbx-sum" class="sbx-sum"></div>`,
+    `<span class="sp"></span><button class="btn" data-act="modal-close">취소</button><button class="btn primary" data-act="sbx-go">송장 만들기</button>`);
+  shipCheckRender()}
+function shipCheckRender(){const T=shipTargets(),B=window.__shipBox||{},box=document.getElementById("sbx-list");if(!box)return;
+  box.innerHTML=T.map(o=>{const s=o.ship||{},it=shipItem(o),bad=!s.address||!s.name||!s.phone;
+    return `<div class="sbx-o${bad?" bad":""}"><div class="sbx-h"><b class="mono">${esc(o.no||"")}</b> <span>${esc(s.name||"(받는분 없음)")}</span> <span class="dim small">${esc(it.head+it.body)}</span>${bad?`<span class="chk-tag bad">배송정보 빔</span>`:""}</div>
+      <div class="sbx-b">${(B[o.id]||[]).map((b,i)=>`<span class="sbx-r"><select class="inp sel" data-sbx="t" data-id="${esc(o.id)}" data-i="${i}" aria-label="박스 종류">${BOXT.map(([v,l])=>`<option value="${v}" ${b.t===v?"selected":""}>${v} · ${l}</option>`).join("")}</select>
+        <input class="inp sbx-n" type="number" min="1" inputmode="numeric" value="${b.n}" data-sbx="n" data-id="${esc(o.id)}" data-i="${i}" aria-label="개수"><span class="dim small">개</span>${(B[o.id]||[]).length>1?`<button class="btn sm ghost" data-act="sbx-del" data-id="${esc(o.id)}" data-i="${i}" aria-label="이 박스 줄 빼기">✕</button>`:""}</span>`).join("")}
+        <button class="btn sm ghost" data-act="sbx-add" data-id="${esc(o.id)}">＋ 박스 추가</button></div></div>`}).join("");
+  shipCheckSum()}
+function shipCheckSum(){const B=window.__shipBox||{},t={c:0,a:0,s:0};Object.values(B).forEach(L=>L.forEach(b=>t[b.t]=(t[b.t]||0)+b.n));const tot=t.c+t.a+t.s,el=document.getElementById("sbx-sum");
+  if(el)el.innerHTML=`<b>필요한 박스</b> ${BOXT.map(([v,l])=>`<span class="sbx-t">${l}(${v}) <b>${t[v]}</b>개</span>`).join("")}<span class="sbx-t">송장 <b>${tot}</b>장</span>`}
+async function shipCommit(){if(exporting)return;const T=shipTargets(),B=window.__shipBox||{};
+  const btn=document.querySelector('[data-act="sbx-go"]');if(btn){btn.disabled=true;btn.textContent="저장하고 만드는 중…"}
+  let fail=0;for(const o0 of T){const nb=B[o0.id];if(!nb)continue;const cur=JSON.stringify(boxListOf(o0));if(cur===JSON.stringify(nb)&&(o0.ship||{}).boxList)continue;
+    const o=JSON.parse(JSON.stringify(o0));o.ship=Object.assign({},o.ship||{},{boxList:nb});delete o.ship.boxes;delete o.ship.boxSize;
+    if(await erpSave(o,true))Object.assign(o0,o);else fail++}
+  if(fail)toast(`${fail}건은 박스 정보를 저장하지 못했어요 · 송장은 그대로 만들어요`);
+  closeModal();await shipXlsx()}
+async function shipXlsx(){if(exporting)return;const T=shipTargets();
   if(!T.length){toast("송장을 만들 수주가 없어요 (출고완료·취소 제외)");return}exporting=true;
   try{await loadLib("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",()=>window.ExcelJS);
     const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Sheet1");const miss=[];let rows=0;
-    T.forEach(o=>{const s=o.ship||{},c=o.client||{},L=(o.lines||[]).filter(l=>n0(l.qty));
-      const addr=String(s.address||"").trim().replace(/^\(?\d{5}\)?\s*/,"");
-      const K={};L.forEach(l=>{const p=l.pid&&DATA.products.find(x=>x.id===l.pid);const k=String((p&&p.cat)||"").split("·")[0]||String(l.name||"상품").trim();K[k]=(K[k]||0)+n0(l.qty)});
-      const item=`[${(s.orderer||c.company||"").trim()}]${Object.entries(K).map(([k,q])=>`${k} ${q.toLocaleString("ko-KR")}개`).join(", ")}`;const n=Math.max(1,parseInt(s.boxes)||1),sz=s.boxSize||"c";
+    T.forEach(o=>{const s=o.ship||{},c=o.client||{};
+      const addr=String(s.address||"").trim().replace(/^\(?\d{5}\)?\s*/,""),it=shipItem(o),bl=boxListOf(o),n=bl.reduce((a,b)=>a+b.n,0);let k=0;
       if(!addr||!s.name||!s.phone)miss.push(o.no||c.company);
-      for(let i=0;i<n;i++){const r=ws.addRow([s.name||"",s.phone||"",null,null,null,addr,1,n>1?`${item} (${i+1}/${n})`:item,sz,"신용"]);rows++;
-        if(!addr||!s.name||!s.phone)[1,2,6].forEach(k=>{if(!r.getCell(k).value)r.getCell(k).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFDECEA"}}})}});
+      bl.forEach(b=>{for(let i=0;i<b.n;i++){k++;const r=ws.addRow([s.name||"",s.phone||"",null,null,null,addr,1,`${it.head}${it.body}${n>1?` (${k}/${n})`:""}`,b.t,"신용"]);rows++;
+        if(!addr||!s.name||!s.phone)[1,2,6].forEach(x=>{if(!r.getCell(x).value)r.getCell(x).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFDECEA"}}})}})});
     ws.getColumn(1).width=13.75;ws.getColumn(6).width=72.4;ws.getColumn(8).width=57.6;ws.getColumn(2).numFmt="@";
     await saveFile(`송장_${todayStr()}.xlsx`,await wb.xlsx.writeBuffer());
-    toast(miss.length?`송장 ${T.length}건(${rows}줄) · 배송정보가 빈 ${miss.length}건은 빨갛게 표시했어요 (${miss.slice(0,3).join(", ")}${miss.length>3?" 외":""})`:`송장 ${T.length}건, ${rows}줄을 만들었어요`)}
+    toast(miss.length?`송장 ${rows}장 · 배송정보가 빈 ${miss.length}건은 빨갛게 표시했어요 (${miss.slice(0,3).join(", ")}${miss.length>3?" 외":""})`:`송장 ${rows}장(${T.length}건)을 만들었어요`)}
   catch(e){console.error(e);toast("송장 파일을 만들지 못했어요")}finally{exporting=false}}
 async function settleXlsx(){if(exporting)return;exporting=true;
   try{await loadLib("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",()=>window.ExcelJS);
@@ -1849,8 +1882,6 @@ function erpEditHtml(){const o=erpDraft,c=o.client,k=oCalc(o),cl=clients();
     <div class="field"><label>수취인 연락처</label>${inp("ship.phone",(o.ship||{}).phone,'type="tel" inputmode="tel"')}</div>
     <div class="field wide"><label>배송 주소</label>${inp("ship.address",(o.ship||{}).address)}</div>
     <div class="field wide"><label>배송 메모</label>${inp("ship.memo",(o.ship||{}).memo,'placeholder="예: 사무실 내 전달, 문앞배송 금지"')}</div>
-    <div class="field"><label>박스 수 (송장 줄 수)</label>${inp("ship.boxes",(o.ship||{}).boxes,'type="number" min="1" inputmode="numeric" placeholder="1"')}</div>
-    <div class="field"><label>박스 구분 (송장 I열)</label><select class="inp" data-ef="ship.boxSize">${[["c","대형"],["a","소형"],["s","극소형"]].map(([v,l])=>`<option value="${v}" ${((o.ship||{}).boxSize||"c")===v?"selected":""}>${v} · ${l}</option>`).join("")}</select></div>
     <div class="field"><label>발주처 (송장 품목명용 · 비우면 거래처명)</label>${inp("ship.orderer",(o.ship||{}).orderer,`placeholder="${esc((o.client||{}).company||"")}"`)}</div></div></section>
   <section class="ecard"><div class="h2row"><h2>품목</h2><span class="sp"></span>
       ${legacyLW(o)?`<label class="fee">각인 단가 <input class="inp" type="number" min="0" data-ef="fee.laser" value="${n0(o.fee.laser)}"></label>
@@ -2314,7 +2345,7 @@ function erpClick(a,el){
     case "erp-asap":erpDraft.due=erpDraft.due==="ASAP"?"":"ASAP";erpDirty=true;render();break;
     case "erp-ship-same":{const o=erpDraft,c=o.client||{};o.ship=Object.assign({name:"",phone:"",address:""},o.ship||{});o.ship.name=c.person||o.ship.name;o.ship.phone=c.phone||c.tel||o.ship.phone;o.ship.address=c.address||o.ship.address;erpDirty=true;render();break}
     case "erp-calc-view":{const l=erpDraft.lines[+el.dataset.i];if(l&&l.costCalc)viewCalc(l);break}
-    case "erp-shipxl":shipXlsx();break;
+    case "erp-shipxl":openShipCheck();break;
     case "erp-next":{const v=el.dataset.v,o=erpDraft;o.flags=Object.assign({},oFlags(o));o.flags[v]=true;if(v==="출고완료")o.shippedAt=todayStr();syncStatus(o);erpDirty=true;render();const b=document.querySelector('.esave [data-act="erp-save"]');if(b)b.click();break}
     case "erp-mail":closeDD();if(erpDraft)openStmtMail(erpDraft);break;
     case "erp-taxinfo":closeDD();if(erpDraft)openTaxInfo(erpDraft);break;
