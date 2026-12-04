@@ -641,7 +641,7 @@ function card(p){
       ${ssHtml(p)}
       ${procs?`<div class="procs">${procs}</div>`:""}
       ${adminHtml(p)}
-      ${cs.length?`<div class="colors-h"><span>컬러${p.stockAt?` <span class="dim">· 수량 ${esc(String(p.stockAt).slice(5).replace("-","/"))} 기준</span>`:""}</span><span><b>구매 가능 ${ok.length}</b> / ${cs.length}</span></div>
+      ${cs.length?`<div class="colors-h"><span>컬러${p.stockAt?` <span class="dim">· 수량 ${esc(String(p.stockAt).slice(5).replace("-","/"))} 기준</span>`:""}</span><span><b>구매가능 컨러 ${ok.length}</b> / ${cs.length}</span></div>
         <div class="colors">${shown.map((c,i)=>ui.editing?`<button type="button" class="c ${c.ok?"":"out"}" data-act="toggle-color" data-id="${esc(p.id)}" data-n="${esc(c.n)}" title="눌러서 구매가능/품절 바꾸기">${esc(c.n)}</button>`:(c.img?`<button type="button" class="c ${c.ok?"":"out"}${ui.cimg[p.id]===c.n?" sel":""}" data-act="color-pic" data-id="${esc(p.id)}" data-n="${esc(c.n)}" aria-pressed="${ui.cimg[p.id]===c.n}" title="${esc(c.n)} 사진 보기${c.ok?"":" (품절)"}">`:`<span class="c ${c.ok?"":"out"}"${c.ok?"":' aria-label="'+esc(c.n)+' 품절" title="품절"'}>`)+`${esc(c.n)}${c.ok&&c.q!=null?`<small class="cq" title="구매 가능 수량">${qtyLabel(c.q)}개</small>`:""}`+(c.img?"</button>":"</span>")).join("")}</div>`:""}
       ${p.note?`<div class="note">${esc(p.note)}</div>`:""}
       ${buyHtml(p)}
