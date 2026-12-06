@@ -2157,7 +2157,7 @@ function calcRender(){const v=calcVals(),el=document.getElementById("cc-res");if
     :`<div class="tot2"><span>총 매입원가 ${won(Math.round(v.total))} ÷ ${v.qty}개</span><b class="mono">${won(v.unit)}</b></div>`;
   const need=n0((ERP.orders.find(x=>x.id===CALC.oid)||{lines:[]}).lines[CALC.i]?.qty)+[...document.querySelectorAll("[data-ccsame]:checked")].reduce((a,x)=>{const [oid,i]=x.dataset.ccsame.split("|");const o=ERP.orders.find(y=>y.id===oid);return a+n0(o&&o.lines[+i]&&o.lines[+i].qty)},0);
   const s=sameLines(),box=document.getElementById("cc-same");
-  if(box&&!box.dataset.done){box.dataset.done=1;box.innerHTML=s.length?`<div class="field"><label>같은 상품을 기다리는 다른 수주에도 같은 단가 넣기</label>${s.map(r=>`<label class="checkline"><input type="checkbox" data-ccsame="${esc(r.o.id)}|${r.i}" checked> ${esc(r.o.no)} · ${esc((r.o.client||{}).company||"")} · ${n0(r.l.qty)}개${hasReal(r.l)?` <span class="dim">(현재 ${won(r.l.costReal)})</span>`:""}</label>`).join("")}</div>`:""}
+  if(box&&!box.dataset.done){box.dataset.done=1;box.innerHTML=s.length?`<div class="field"><label>같은 상품을 기다리는 다른 수주에도 같은 단가 넣기</label>${s.map(r=>`<label class="checkline"><input type="checkbox" data-ccsame="${esc(r.o.id)}|${r.i}"> ${esc(r.o.no)} · ${esc((r.o.client||{}).company||"")} · ${n0(r.l.qty)}개${hasReal(r.l)?` <span class="dim">(현재 ${won(r.l.costReal)})</span>`:""}</label>`).join("")}</div>`:""}
   const w=document.getElementById("cc-warn")||(()=>{const d=document.createElement("p");d.id="cc-warn";d.className="hint";d.style.margin="0";el.after(d);return d})();
   w.innerHTML=v.qty!==need&&need?`<span class="warnc">산 수량 합계(${v.qty}개)와 저장할 수주 품목 수량 합계(${need}개)가 달라요. 남는 수량은 재고로 보고 평균 단가만 넣어요.</span>`:"";
 }
