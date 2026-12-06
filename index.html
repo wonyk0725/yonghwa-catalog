@@ -2222,7 +2222,9 @@ async function buildOrderDoc(o,kind){
   font(x,700,24,MONO);txt(x,won(sum),W-M-18,y+42,ACC,"right");y+=64+22;
   const PH=st?0:136,ims=st?[]:await Promise.all(rows.map(r=>{const p=!r.sub&&!r.kind&&r.pid?DATA.products.find(q=>q.id===r.pid):null;return p?loadImg(imgsOf(p)[0]):null}));
   y=head(x,y);
-  rows.forEach((r,ri)=>{const RH=!st&&r.kind?62:(!st&&!r.sub?PH:52);if(y+RH>H-220){add(cv);[cv,x]=mk();pg++;font(x,600,20);txt(x,`${st?"거래명세서":"주문서"} · ${o.no||""} (계속)`,M,100,INK);y=head(x,130)}
+  const wrapColor=(x,c,mw)=>{const T=String(c).split(/\s*·\s*/).filter(Boolean),L=[];let cur="";T.forEach(t=>{const n=cur?cur+" · "+t:"색상  "+t;if(!cur||x.measureText(n).width<=mw)cur=n;else{L.push(cur);cur=t}});if(cur)L.push(cur);return L};
+  rows.forEach((r,ri)=>{let CL=[];if(!st&&!r.sub&&!r.kind&&r.no&&r.color){font(x,800,18);CL=wrapColor(x,r.color,cols[0][1]-PH-24-26)}
+    const RH=!st&&r.kind?62:(!st&&!r.sub?PH+Math.max(0,CL.length-1)*38:52);if(y+RH>H-220){add(cv);[cv,x]=mk();pg++;font(x,600,20);txt(x,`${st?"거래명세서":"주문서"} · ${o.no||""} (계속)`,M,100,INK);y=head(x,130)}
     const mid=y+Math.round(RH/2)+7;let nx=xs[0]+12;if(st&&r.color)r={...r,name:`${r.name} (${r.color})`};
     if(!st&&!r.sub&&!r.kind){const im=ims[ri],s=PH-16;x.fillStyle="#F4F6F5";x.fillRect(nx,y+8,s,s);if(im)drawContain(x,im,nx+2,y+10,s-4,s-4);else{font(x,400,13);txt(x,"사진 없음",nx+s/2,y+8+s/2+5,MUT,"center")}nx+=s+16}
     if(!st&&(r.sub||r.kind))nx+=PH;
@@ -2232,8 +2234,8 @@ async function buildOrderDoc(o,kind){
       font(x,800,22,MONO);txt(x,r.qty.toLocaleString("ko-KR"),xs[2]+cols[2][1]-12,mid,K.c,"right");
       font(x,400,17,MONO);txt(x,won(r.unit),xs[3]+cols[3][1]-12,mid,INK,"right");font(x,700,17,MONO);txt(x,won(r.amt),xs[4]+cols[4][1]-12,mid,INK,"right");
       x.strokeStyle=LINE;x.lineWidth=1;x.beginPath();x.moveTo(M,y+RH);x.lineTo(W-M,y+RH);x.stroke();y+=RH;return}
-    if(!st&&!r.sub&&r.no){font(x,500,14,MONO);txt(x,"No."+r.no,nx,mid-(r.color?30:14),MUT);font(x,600,18);txt(x,clip(x,r.name,xs[0]+cols[0][1]-nx-12),nx,mid+(r.color?-6:10),INK);
-      if(r.color){font(x,800,18);const t="색상  "+r.color,tw=Math.min(x.measureText(t).width+26,xs[0]+cols[0][1]-nx-12);x.fillStyle=ACC;x.beginPath();x.roundRect(nx,mid+8,tw,32,16);x.fill();txt(x,clip(x,t,tw-26),nx+13,mid+30,"#fff")}}
+    if(!st&&!r.sub&&r.no){const tm=mid-Math.max(0,CL.length-1)*19;font(x,500,14,MONO);txt(x,"No."+r.no,nx,tm-(r.color?30:14),MUT);font(x,600,18);txt(x,clip(x,r.name,xs[0]+cols[0][1]-nx-12),nx,tm+(r.color?-6:10),INK);
+      if(r.color){font(x,800,18);(CL.length?CL:["색상  "+r.color]).forEach((t,k)=>{const tw=Math.min(x.measureText(t).width+26,xs[0]+cols[0][1]-nx-12),py=tm+8+k*38;x.fillStyle=ACC;x.beginPath();x.roundRect(nx,py,tw,32,16);x.fill();txt(x,clip(x,t,tw-26),nx+13,py+22,"#fff")})}}
     else{font(x,r.sub?400:600,r.sub?16:18);txt(x,clip(x,r.name,xs[0]+cols[0][1]-nx-12),nx,mid,r.sub?MUT:INK)}
     font(x,400,16);txt(x,clip(x,r.spec,cols[1][1]-20),xs[1]+12,mid,MUT);font(x,500,17,MONO);txt(x,r.qty.toLocaleString("ko-KR"),xs[2]+cols[2][1]-12,mid,INK,"right");
     if(st){const rn=Math.round(r.amt/1.1);txt(x,won(Math.round(r.unit/1.1)),xs[3]+cols[3][1]-12,mid,INK,"right");txt(x,won(rn),xs[4]+cols[4][1]-12,mid,INK,"right");txt(x,won(r.amt-rn),xs[5]+cols[5][1]-12,mid,INK,"right")}
