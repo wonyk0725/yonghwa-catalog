@@ -273,6 +273,7 @@ a.btn.primary{color:var(--accent-ink)}
 .laddrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.optadd.k-laser{border-color:#D9480F;color:#D9480F}.optadd.k-wrap{border-color:#9C36B5;color:#9C36B5}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .optrow.k-laser{background:#3a2416}:root:not([data-theme="light"]) .optrow.k-wrap{background:#2f2035}}
 .wtag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:0 7px;margin-left:4px;color:#fff;vertical-align:1px}.wtag.k-laser{background:#D9480F}.wtag.k-wrap{background:#9C36B5}
+.stcomb{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin:10px 0 6px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}.stset{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
 .settle .sthead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
 .trend{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;height:210px;padding-top:8px}
 .tbar{display:grid;grid-template-rows:1fr 22px;justify-items:center;height:100%;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;min-width:0}
@@ -1530,7 +1531,7 @@ function oCalc(o){const L=o.lines||[];const sale=L.reduce((a,l)=>a+lineSale(l,o)
 function costDiffHtml(l){if(!hasReal(l)||!n0(l.cost))return hasReal(l)?`<span class="dim">확정</span>`:"";const d=n0(l.costReal)-n0(l.cost);return d===0?`<span class="dim">예상과 같음</span>`:`<span class="${d>0?"neg":"okc"}">예상 대비 ${d>0?"+":"−"}${Math.abs(d).toLocaleString("ko-KR")}원</span>`}
 const prodLabel=p=>`No.${p.no} ${p.name}${p.spec?" "+p.spec:""}`;
 function erpStart(){
-  if(!db||erpStart.on)return;erpStart.on=true;
+  if(!db||erpStart.on)return;erpStart.on=true;storeStart();
   const tm=setTimeout(()=>{if(!ERP.ready){ERP.err="수주 데이터를 아직 불러오지 못했어요. 인터넷 연결을 확인해 주세요.";if(ui.view==="orders"&&!erpDraft)render()}},10000);
   db.collection("admin/erp/clients").onSnapshot(qs=>{ERP.clients=qs.docs.map(d=>Object.assign(JSON.parse(JSON.stringify(d.data()||{})),{id:d.id})).sort((a,b)=>String(a.company).localeCompare(String(b.company),"ko"));if(ui.view==="orders"&&!erpDraft&&ui.erp.tab==="clients"&&!document.getElementById("modal-root").innerHTML)render()},()=>{});
   db.collection("admin/erp/orders").onSnapshot(qs=>{
@@ -1706,11 +1707,62 @@ function buyAlertHtml(){if(!ERP.ready)return "";const all=buyRows(),R=all.filter
   const src=new Set(R.map(r=>r.l.src||"미정")).size,ords=new Set(R.map(r=>r.o.id)).size,qty=R.reduce((a,r)=>a+n0(r.l.qty),0);
   const urgent=new Set(R.filter(r=>{const d=r.o.due==="ASAP"?0:ddays(r.o.due);return d!==null&&d<=3}).map(r=>r.o.id)).size;
   return `<div class="buyalert ${urgent?"urgent":""}" role="alert"><span class="bai">!</span><div><b>매입 발주해야 할 상품이 ${R.length}건 남아 있어요</b><span class="small">수주 ${ords}건 · ${qty.toLocaleString("ko-KR")}개 · 매입처 ${src}곳${urgent?` · <b>납기 3일 이내(ASAP 포함) ${urgent}건</b>`:""}</span></div>${ui.erp.tab==="buy"?"":`<button class="btn sm" data-act="erp-tab" data-v="buy">매입 발주 확인</button>`}</div>`}
+/* ===== 스마트스토어 매출 ===== */
+const STORE={months:{},map:{},ready:false};
+function storeStart(){if(!db||storeStart.on)return;storeStart.on=true;
+  const re=()=>{if(ui.view==="orders"&&ui.erp.tab==="settle"&&!erpDraft&&!document.getElementById("modal-root").innerHTML)render()};
+  db.doc("admin/storemap").onSnapshot(sn=>{STORE.map=(sn.exists&&(sn.data()||{}).map)||{};re()},()=>{});
+  db.collection("admin/erp/store").onSnapshot(qs=>{const M={};qs.docs.forEach(d=>{M[d.id]=(d.data()||{}).rows||[]});STORE.months=M;STORE.ready=true;re()},()=>{STORE.ready=true})}
+function parseCSV(t){t=String(t).replace(/^﻿/,"");const R=[];let row=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);R.push(row);row=[];f=""}else if(c!=="\r")f+=c}
+  if(f||row.length){row.push(f);R.push(row)}return R.filter(r=>r.length>1)}
+async function storeImport(file){const R=parseCSV(await file.text()),H=R.shift()||[],ix=k=>H.indexOf(k);
+  if(ix("상품주문번호")<0||ix("결제금액")<0||ix("결제일")<0){toast("블러블러 판매수집 CSV 파일이 아니에요");return}
+  const N=v=>+String(v||"").replace(/,/g,"")||0,G=(r,k)=>ix(k)<0?"":String(r[ix(k)]||""),by={};
+  R.forEach(r=>{const d=G(r,"결제일").slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!G(r,"상품주문번호"))return;
+    (by[d.slice(0,7)]=by[d.slice(0,7)]||[]).push({po:G(r,"상품주문번호"),oid:G(r,"주문번호"),d,st:G(r,"주문상태"),cl:G(r,"클레임상태"),pn:G(r,"상품번호"),on:G(r,"원상품번호"),nm:G(r,"상품명"),op:G(r,"옵션"),q:N(G(r,"수량")),pay:N(G(r,"결제금액")),ship:N(G(r,"배송비")),
+      fee:N(G(r,"결제수수료"))+N(G(r,"판매수수료"))+N(G(r,"채널수수료"))+N(G(r,"연동수수료")),set:N(G(r,"정산예정금액"))})});
+  const ms=Object.keys(by).sort();if(!ms.length){toast("불러올 판매내역이 없어요");return}
+  let n=0;for(const m of ms){const mp=new Map((STORE.months[m]||[]).map(x=>[x.po,x]));by[m].forEach(x=>mp.set(x.po,x));
+    const rows=[...mp.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);await db.doc("admin/erp/store/"+m).set({rows,updatedAt:new Date().toISOString()});n+=by[m].length}
+  ui.erp.sm=ms[ms.length-1];toast(`스토어 판매 ${n}건을 불러왔어요 (${ms.map(m=>+m.slice(5)+"월").join("·")})`)}
+const stAddon=x=>/^(쇼핑백|포장재)\s*추가/.test(x.op||"");
+const stVoid=x=>x.st==="CANCELED"||x.st==="RETURNED"||/CANCEL_DONE|RETURN_DONE/.test(x.cl||"");
+function storeCalc(m){const st=ADMIN.settings||{},all=STORE.months[m]||[],R=all.filter(x=>!stVoid(x)),shipCost=+st.storeShip||0,bag=+st.storeBag||0,box=+st.storeBox||0;
+  const ord=new Map(),prod={};const a={rows:all.length,voided:all.length-R.length,sale:0,fee:0,saleC:0,feeC:0,cost:0,addonCost:0,qty:0,noCost:0,shipIn:0,shipOut:0,orders:0,profit:0};
+  R.forEach(x=>{a.sale+=x.pay;a.fee+=x.fee;ord.set(x.oid,Math.max(ord.get(x.oid)||0,x.ship));
+    if(stAddon(x)){a.saleC+=x.pay;a.feeC+=x.fee;a.addonCost+=(/쇼핑백/.test(x.op)?bag:box)*x.q;return}
+    a.qty+=x.q;const pid=STORE.map[x.pn]||STORE.map["o"+x.on],p=pid?DATA.products.find(q=>q.id===pid):null;let u=0;
+    if(p){try{const r=costOf(p);u=r&&r.cost>0?r.cost:0}catch(e){}}
+    const k=pid||("?"+x.nm),P=prod[k]=prod[k]||{p,nm:x.nm,q:0,sale:0,fee:0,cost:0,miss:!u,linked:!!p};P.q+=x.q;P.sale+=x.pay;P.fee+=x.fee;P.cost+=u*x.q;
+    if(u){a.saleC+=x.pay;a.feeC+=x.fee;a.cost+=u*x.q}else a.noCost++});
+  a.orders=ord.size;a.shipIn=[...ord.values()].reduce((s,v)=>s+v,0);a.shipOut=a.orders*shipCost;
+  a.profit=a.saleC-a.feeC+a.shipIn-a.cost-a.shipOut-a.addonCost;a.base=a.saleC+a.shipIn;
+  a.prods=Object.values(prod).sort((x,y)=>y.sale-x.sale);return a}
+function storeHtml(m,B){const st=ADMIN.settings||{},a=storeCalc(m),pct=(x,y)=>y?(x/y*100).toFixed(1)+"%":"-";
+  const up=`<label class="btn sm" style="cursor:pointer">판매 CSV 올리기<input type="file" id="store-file" accept=".csv,text/csv" hidden></label>`;
+  const head=`<div class="sthead" style="margin-top:22px"><h3 class="bh" style="margin:0">스마트스토어 (블러블러)</h3><span class="dim small">결제일 기준 · 취소·반품 제외 · 부가세 포함</span><span class="sp"></span>${up}</div>`;
+  if(!a.rows)return head+`<div class="empty"><strong>${+m.slice(5)}월 스토어 판매내역이 아직 없어요</strong>집 PC에서 '블러블러_판매수집'을 실행해서 나온 CSV를 [판매 CSV 올리기]로 올려 주세요.</div>`;
+  const inp=(k,l)=>`<label class="small">${l} <input class="inp num" style="width:84px" type="number" min="0" data-storeset="${k}" value="${+st[k]||0}"></label>`;
+  return head+`<div class="kpis">
+      <div class="kpi"><span>매출</span><b>${won(a.sale+a.shipIn)}</b><em>주문 ${a.orders}건 · ${a.qty.toLocaleString("ko-KR")}개${a.shipIn?` · 배송비 ${won(a.shipIn)} 포함`:""}</em></div>
+      <div class="kpi"><span>네이버 수수료</span><b>${won(a.fee)}</b><em>${pct(a.fee,a.sale)}</em></div>
+      <div class="kpi"><span>매입원가</span><b>${won(a.cost)}</b>${a.noCost?`<em class="warnc">원가 없음 ${a.noCost}건 제외</em>`:`<em>상품리스트 원가 기준</em>`}</div>
+      <div class="kpi"><span>택배·포장비</span><b>${won(a.shipOut+a.addonCost)||"0원"}</b><em>${st.storeShip?`택배 ${won(+st.storeShip)} × ${a.orders}건`:`<span class="warnc">택배비 미설정</span>`}</em></div>
+      <div class="kpi"><span>영업이익</span><b class="${a.profit<0?"neg":""}">${won(a.profit)}</b><em>${pct(a.profit,a.base)}${a.noCost?" · 원가 없는 건 제외":""}</em></div>
+    </div>
+    <div class="stcomb"><b>B2B + 스토어 합계</b><span>매출 <b class="mono">${won(B.sale+a.sale+a.shipIn)}</b></span><span>이익 <b class="mono ${B.margin+a.profit<0?"neg":""}">${won(B.margin+a.profit)}</b></span><span class="dim small">B2B 마진 ${won(B.margin)} + 스토어 영업이익 ${won(a.profit)}</span></div>
+    <div class="stset dim">${inp("storeShip","택배비(주문 1건)")}${inp("storeBag","쇼핑백 원가")}${inp("storeBox","선물박스 원가")}<span class="small">${a.voided?`취소·반품 ${a.voided}건 제외 · `:""}바꾸면 바로 다시 계산돼요</span></div>
+    <h3 class="bh">스토어 상품별 <span class="dim">${a.prods.length}종</span></h3>
+    <div class="stable"><div class="strow sthd"><span>상품</span><span class="r">수량</span><span class="r">매출</span><span class="r">수수료</span><span class="r">원가</span><span class="r">이익</span><span class="r">이익률</span></div>
+      ${a.prods.map(P=>{const g=P.miss?null:P.sale-P.fee-P.cost;return `<div class="strow"><span><b>${esc(P.p?`${P.p.no} ${P.p.name}${P.p.spec?" "+P.p.spec:""}`:P.nm)}</b>${P.miss?`<span class="warnc small">${P.linked?"상품리스트 원가 없음":"짝짓기 안 된 상품"}</span>`:""}</span><span class="r mono">${P.q.toLocaleString("ko-KR")}</span><span class="r mono">${won(P.sale)}</span><span class="r mono">${won(P.fee)}</span><span class="r mono">${P.miss?"-":won(P.cost)}</span><span class="r mono ${g!==null&&g<0?"neg":""}">${g===null?"-":won(g)}</span><span class="r mono">${g===null?"-":pct(g,P.sale)}</span></div>`}).join("")}
+    </div><p class="dim small">상품별 이익에는 배송비·택배비·포장비가 빠져 있어요(위 영업이익에는 들어가요).</p>`}
 /* ===== 정산·손익 ===== */
 const ym=d=>String(d||"").slice(0,7);
 function settleOrders(m){return ERP.orders.filter(o=>!oCancel(o)&&oSold(o)&&(ui.erp.biz==="전체"||o.biz===ui.erp.biz)&&(!m||ym(o.date)===m))}
 function settleAgg(L){const a={n:0,sale:0,saleC:0,cost:0,margin:0,paid:0,unpaid:0,est:0,noCost:0};L.forEach(o=>{const k=oCalc(o);a.n++;a.sale+=k.sale;a.saleC+=k.saleC;a.cost+=k.cost;a.margin+=k.margin;a.paid+=k.sale-k.unpaid;a.unpaid+=k.unpaid;if(k.est)a.est++;if(k.noCost)a.noCost++});return a}
-function settleMonths(){const s=new Set([todayStr().slice(0,7)]);ERP.orders.forEach(o=>{if(ym(o.date))s.add(ym(o.date))});return [...s].sort().reverse()}
+function settleMonths(){const s=new Set([todayStr().slice(0,7)]);ERP.orders.forEach(o=>{if(ym(o.date))s.add(ym(o.date))});Object.keys(STORE.months).forEach(m=>s.add(m));return [...s].sort().reverse()}
 function settleHtml(){
   if(!ERP.ready)return `<div class="empty"><strong>불러오는 중이에요…</strong></div>`;
   const ms=settleMonths();if(!ui.erp.sm||!ms.includes(ui.erp.sm))ui.erp.sm=ms[0];const m=ui.erp.sm,L=settleOrders(m),A=settleAgg(L);
@@ -1725,6 +1777,7 @@ function settleHtml(){
     <div class="sthead"><select class="inp sel" data-erpf="sm" aria-label="정산 월">${ms.map(x=>`<option value="${x}" ${x===m?"selected":""}>${x.slice(0,4)}년 ${+x.slice(5)}월</option>`).join("")}</select>
       <span class="dim small">${ui.erp.biz==="전체"?"용화+지에스엠":esc(ui.erp.biz)} · 수주일 기준 · 취소 제외 · 금액은 부가세 포함</span><span class="sp"></span>
       <button class="btn sm" data-act="erp-settle-xlsx">이 달 정산 엑셀</button></div>
+    <h3 class="bh" style="margin-top:0">B2B 수주</h3>
     <div class="kpis">
       <div class="kpi"><span>매출</span><b>${won(A.sale)||"0원"}</b><em>${A.n}건</em></div>
       <div class="kpi"><span>매입</span><b>${won(A.cost)||"0원"}</b>${A.noCost?`<em class="warnc">원가 미입력 ${A.noCost}건</em>`:A.est?`<em>예상 원가 포함 ${A.est}건</em>`:""}</div>
@@ -1732,6 +1785,7 @@ function settleHtml(){
       <div class="kpi"><span>이 달 입금</span><b>${won(A.paid)||"0원"}</b><em>미수 ${won(A.unpaid)||"0원"}</em></div>
       <div class="kpi"><span>전체 미수금</span><b class="${allUnpaid?"neg":""}">${won(allUnpaid)||"0원"}</b><em>모든 달 합계</em></div>
     </div>
+    ${storeHtml(m,A)}
     <h3 class="bh">최근 12개월</h3>
     <div class="trend">${trend.map(t=>`<button class="tbar ${t.k===m?"on":""}" data-act="erp-settle-m" data-v="${t.k}" title="${t.k} 매출 ${won(t.a.sale)} · 마진 ${won(t.a.margin)}"><span class="tw"><span class="tv">${t.a.sale?Math.round(t.a.sale/10000).toLocaleString("ko-KR"):""}</span><span class="tb" style="height:${Math.round(t.a.sale/mx*100)}%"><span class="tm" style="height:${t.a.saleC?Math.max(0,Math.round(t.a.margin/t.a.saleC*100)):0}%"></span></span></span><span class="tl">${+t.k.slice(5)}월</span></button>`).join("")}</div>
     <div class="dim small tleg"><span class="lg s"></span>매출(만원) <span class="lg m"></span>그중 마진</div>
@@ -2397,7 +2451,7 @@ function erpClick(a,el){
     case "erp-buy-all":{const st=el.dataset.st,src=el.dataset.src,keys=buyRows().filter(r=>(r.l.buy||"미발주")===st&&(r.l.src||"미정")===src).map(r=>`${r.o.id}|${r.i}`);erpMarkBuy(keys,st==="미발주"?"발주":"입고");break}
   }
 }
-document.addEventListener("change",e=>{const t=e.target;if(t&&t.id==="erp-file"&&t.files&&t.files[0]){erpImport(t.files[0]);return}if(t&&t.dataset&&t.dataset.breal){const [oid,i]=t.dataset.breal.split("|");const o0=ERP.orders.find(x=>x.id===oid);if(o0&&o0.lines[+i]){const o=JSON.parse(JSON.stringify(o0));o.lines[+i].costReal=t.value===""?"":n0(t.value);erpSave(o,true).then(ok=>{if(ok)toast(t.value===""?"실제 단가를 지웠어요":`실제 단가 ${won(n0(t.value))} 저장했어요`)})}return}if(t&&t.id==="cl-file"&&t.files&&t.files[0]){uploadBizDoc(t.files[0]);return}if(t&&t.id==="eo-file"&&t.files&&t.files[0]){uploadEoDoc(t.files[0]);return}erpChange(t)});
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.id==="erp-file"&&t.files&&t.files[0]){erpImport(t.files[0]);return}if(t&&t.id==="store-file"&&t.files&&t.files[0]){const f=t.files[0];t.value="";storeImport(f).catch(()=>toast("판매내역을 불러오지 못했어요"));return}if(t&&t.dataset&&t.dataset.storeset){ADMIN.settings={...ADMIN.settings,[t.dataset.storeset]:Math.max(0,+t.value||0)};saveAdmin("settings",ADMIN.settings).catch(()=>{});render();return}if(t&&t.dataset&&t.dataset.breal){const [oid,i]=t.dataset.breal.split("|");const o0=ERP.orders.find(x=>x.id===oid);if(o0&&o0.lines[+i]){const o=JSON.parse(JSON.stringify(o0));o.lines[+i].costReal=t.value===""?"":n0(t.value);erpSave(o,true).then(ok=>{if(ok)toast(t.value===""?"실제 단가를 지웠어요":`실제 단가 ${won(n0(t.value))} 저장했어요`)})}return}if(t&&t.id==="cl-file"&&t.files&&t.files[0]){uploadBizDoc(t.files[0]);return}if(t&&t.id==="eo-file"&&t.files&&t.files[0]){uploadEoDoc(t.files[0]);return}erpChange(t)});
 /* ===== 시작: 화면은 바로 그리고, 편집 권한은 나중에 확인 ===== */
 render();
 (async()=>{
