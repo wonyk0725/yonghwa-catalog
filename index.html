@@ -1744,20 +1744,19 @@ function storeHtml(m,B){const st=ADMIN.settings||{},a=storeCalc(m),pct=(x,y)=>y?
   const up=`<label class="btn sm" style="cursor:pointer">판매 CSV 올리기<input type="file" id="store-file" accept=".csv,text/csv" hidden></label>`;
   const head=`<div class="sthead" style="margin-top:22px"><h3 class="bh" style="margin:0">스마트스토어 (블러블러)</h3><span class="dim small">결제일 기준 · 취소·반품 제외 · 부가세 포함</span><span class="sp"></span>${up}</div>`;
   if(!a.rows)return head+`<div class="empty"><strong>${+m.slice(5)}월 스토어 판매내역이 아직 없어요</strong>집 PC에서 '블러블러_판매수집'을 실행해서 나온 CSV를 [판매 CSV 올리기]로 올려 주세요.</div>`;
-  const inp=(k,l)=>`<label class="small">${l} <input class="inp num" style="width:84px" type="number" min="0" data-storeset="${k}" value="${+st[k]||0}"></label>`;
   return head+`<div class="kpis">
       <div class="kpi"><span>매출</span><b>${won(a.sale+a.shipIn)}</b><em>주문 ${a.orders}건 · ${a.qty.toLocaleString("ko-KR")}개${a.shipIn?` · 배송비 ${won(a.shipIn)} 포함`:""}</em></div>
       <div class="kpi"><span>네이버 수수료</span><b>${won(a.fee)}</b><em>${pct(a.fee,a.sale)}</em></div>
       <div class="kpi"><span>매입원가</span><b>${won(a.cost)}</b>${a.noCost?`<em class="warnc">원가 없음 ${a.noCost}건 제외</em>`:`<em>상품리스트 원가 기준</em>`}</div>
-      <div class="kpi"><span>택배·포장비</span><b>${won(a.shipOut+a.addonCost)||"0원"}</b><em>${st.storeShip?`택배 ${won(+st.storeShip)} × ${a.orders}건`:`<span class="warnc">택배비 미설정</span>`}</em></div>
-      <div class="kpi"><span>영업이익</span><b class="${a.profit<0?"neg":""}">${won(a.profit)}</b><em>${pct(a.profit,a.base)}${a.noCost?" · 원가 없는 건 제외":""}</em></div>
+      <div class="kpi"><span>고객 부담 배송비</span><b>${won(a.shipIn)||"0원"}</b><em>매출에 포함 · 주문당 1회</em></div>
+      <div class="kpi"><span>이익 (택배·포장비 전)</span><b class="${a.profit<0?"neg":""}">${won(a.profit)}</b><em>${pct(a.profit,a.base)}${a.noCost?" · 원가 없는 건 제외":""}</em></div>
     </div>
-    <div class="stcomb"><b>B2B + 스토어 합계</b><span>매출 <b class="mono">${won(B.sale+a.sale+a.shipIn)}</b></span><span>이익 <b class="mono ${B.margin+a.profit<0?"neg":""}">${won(B.margin+a.profit)}</b></span><span class="dim small">B2B 마진 ${won(B.margin)} + 스토어 영업이익 ${won(a.profit)}</span></div>
-    <div class="stset dim">${inp("storeShip","택배비(주문 1건)")}${inp("storeBag","쇼핑백 원가")}${inp("storeBox","선물박스 원가")}<span class="small">${a.voided?`취소·반품 ${a.voided}건 제외 · `:""}바꾸면 바로 다시 계산돼요</span></div>
+    <div class="stcomb"><b>B2B + 스토어 합계</b><span>매출 <b class="mono">${won(B.sale+a.sale+a.shipIn)}</b></span><span>이익 <b class="mono ${B.margin+a.profit<0?"neg":""}">${won(B.margin+a.profit)}</b></span><span class="dim small">B2B 마진 ${won(B.margin)} + 스토어 이익 ${won(a.profit)} · 택배·포장비 전</span></div>
+    <div class="stset dim small">${a.voided?`취소·반품 ${a.voided}건 제외 · `:""}택배비·쇼핑백·선물박스 비용은 지출에서 한 번에 빼요</div>
     <h3 class="bh">스토어 상품별 <span class="dim">${a.prods.length}종</span></h3>
     <div class="stable"><div class="strow sthd"><span>상품</span><span class="r">수량</span><span class="r">매출</span><span class="r">수수료</span><span class="r">원가</span><span class="r">이익</span><span class="r">이익률</span></div>
       ${a.prods.map(P=>{const g=P.miss?null:P.sale-P.fee-P.cost;return `<div class="strow"><span><b>${esc(P.p?`${P.p.no} ${P.p.name}${P.p.spec?" "+P.p.spec:""}`:P.nm)}</b>${P.miss?`<span class="warnc small">${P.linked?"상품리스트 원가 없음":"짝짓기 안 된 상품"}</span>`:""}</span><span class="r mono">${P.q.toLocaleString("ko-KR")}</span><span class="r mono">${won(P.sale)}</span><span class="r mono">${won(P.fee)}</span><span class="r mono">${P.miss?"-":won(P.cost)}</span><span class="r mono ${g!==null&&g<0?"neg":""}">${g===null?"-":won(g)}</span><span class="r mono">${g===null?"-":pct(g,P.sale)}</span></div>`}).join("")}
-    </div><p class="dim small">상품별 이익에는 배송비·택배비·포장비가 빠져 있어요(위 영업이익에는 들어가요).</p>`}
+    </div><p class="dim small">상품별 이익은 결제금액 − 수수료 − 원가예요(고객 부담 배송비는 위 이익에만 들어가요).</p>`}
 /* ===== 정산·손익 ===== */
 const ym=d=>String(d||"").slice(0,7);
 function settleOrders(m){return ERP.orders.filter(o=>!oCancel(o)&&oSold(o)&&(ui.erp.biz==="전체"||o.biz===ui.erp.biz)&&(!m||ym(o.date)===m))}
