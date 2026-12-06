@@ -557,7 +557,7 @@ function openStoreSync(){
 }
 async function syncFile(){
   const L=pendingList(),d=new Date(),pad=n=>String(n).padStart(2,"0");
-  const payload={createdAt:d.toISOString(),items:L.map(p=>{const c=ADMIN.costs[p.id],r=costOf(p);return {no:p.no,name:p.name,spec:p.spec||"",list:p.list||null,cost:r.cost,price:+c.my,prev:c.myApplied?+c.myApplied:null}})};
+  const payload={createdAt:d.toISOString(),items:L.map(p=>{const c=ADMIN.costs[p.id],r=costOf(p);return {no:/^b\d+$/.test(String(p.no))?+String(p.no).slice(1):p.no,code:p.no,name:p.name,spec:p.spec||"",list:p.list||null,cost:r.cost,price:+c.my,prev:c.myApplied?+c.myApplied:null}})};
   const fn=`스토어반영_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.json`;
   const text=JSON.stringify(payload,null,1);
   const dl=window.claude&&window.claude.use?await window.claude.use("downloads"):null;
