@@ -1724,23 +1724,25 @@ async function storeImport(file){const R=parseCSV(await file.text()),H=R.shift()
     (by[d.slice(0,7)]=by[d.slice(0,7)]||[]).push({po:G(r,"상품주문번호"),oid:G(r,"주문번호"),d,st:G(r,"주문상태"),cl:G(r,"클레임상태"),pn:G(r,"상품번호"),on:G(r,"원상품번호"),nm:G(r,"상품명"),op:G(r,"옵션"),q:N(G(r,"수량")),pay:N(G(r,"결제금액")),ship:N(G(r,"배송비")),
       fee:N(G(r,"결제수수료"))+N(G(r,"판매수수료"))+N(G(r,"채널수수료"))+N(G(r,"연동수수료")),set:N(G(r,"정산예정금액"))})});
   const ms=Object.keys(by).sort();if(!ms.length){toast("불러올 판매내역이 없어요");return}
-  let n=0;for(const m of ms){const mp=new Map((STORE.months[m]||[]).map(x=>[x.po,x]));by[m].forEach(x=>mp.set(x.po,x));
+  let n=0;for(const m of ms){const mp=new Map((STORE.months[m]||[]).map(x=>[x.po,x]));by[m].forEach(x=>{const o=mp.get(x.po);if(o&&o.uc>0){x.uc=o.uc;x.ucAt=o.ucAt}else if(!stAddon(x)){const L=stLive(x);if(L.u>0){x.uc=L.u;x.ucAt=todayStr()}}mp.set(x.po,x)});
     const rows=[...mp.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);await db.doc("admin/erp/store/"+m).set({rows,updatedAt:new Date().toISOString()});n+=by[m].length}
   ui.erp.sm=ms[ms.length-1];toast(`스토어 판매 ${n}건을 불러왔어요 (${ms.map(m=>+m.slice(5)+"월").join("·")})`)}
 const stAddon=x=>/^(쇼핑백|포장재)\s*추가/.test(x.op||"");
+function stLive(x){const pid=STORE.map[x.pn]||STORE.map["o"+x.on],p=pid?DATA.products.find(q=>q.id===pid):null;let u=0;if(p){try{const r=costOf(p);u=r&&r.cost>0?r.cost:0}catch(e){}}return {pid:pid||"",p,u}}
+async function storeFreeze(m,all){if(!ADMIN.ready||!STORE.months[m])return 0;let n=0;const rows=STORE.months[m].map(x=>{if(stAddon(x)||(!all&&x.uc>0))return x;const L=stLive(x);if(L.u>0&&L.u!==x.uc){n++;return {...x,uc:L.u,ucAt:todayStr()}}return x});
+  if(n)await db.doc("admin/erp/store/"+m).set({rows,updatedAt:new Date().toISOString()});return n}
 const stVoid=x=>x.st==="CANCELED"||x.st==="RETURNED"||/CANCEL_DONE|RETURN_DONE/.test(x.cl||"");
 function storeCalc(m){const st=ADMIN.settings||{},all=STORE.months[m]||[],R=all.filter(x=>!stVoid(x)),shipCost=+st.storeShip||0,bag=+st.storeBag||0,box=+st.storeBox||0;
-  const ord=new Map(),prod={};const a={rows:all.length,voided:all.length-R.length,sale:0,fee:0,saleC:0,feeC:0,cost:0,addonCost:0,qty:0,noCost:0,shipIn:0,shipOut:0,orders:0,profit:0};
+  const ord=new Map(),prod={};const a={unfrozen:0,rows:all.length,voided:all.length-R.length,sale:0,fee:0,saleC:0,feeC:0,cost:0,addonCost:0,qty:0,noCost:0,shipIn:0,shipOut:0,orders:0,profit:0};
   R.forEach(x=>{a.sale+=x.pay;a.fee+=x.fee;ord.set(x.oid,Math.max(ord.get(x.oid)||0,x.ship));
     if(stAddon(x)){a.saleC+=x.pay;a.feeC+=x.fee;a.addonCost+=(/쇼핑백/.test(x.op)?bag:box)*x.q;return}
-    a.qty+=x.q;const pid=STORE.map[x.pn]||STORE.map["o"+x.on],p=pid?DATA.products.find(q=>q.id===pid):null;let u=0;
-    if(p){try{const r=costOf(p);u=r&&r.cost>0?r.cost:0}catch(e){}}
+    a.qty+=x.q;const L=stLive(x),pid=L.pid,p=L.p,u=x.uc>0?+x.uc:L.u;if(!(x.uc>0)&&L.u>0)a.unfrozen++;
     const k=pid||("?"+x.nm),P=prod[k]=prod[k]||{p,nm:x.nm,q:0,sale:0,fee:0,cost:0,miss:!u,linked:!!p};P.q+=x.q;P.sale+=x.pay;P.fee+=x.fee;P.cost+=u*x.q;
     if(u){a.saleC+=x.pay;a.feeC+=x.fee;a.cost+=u*x.q}else a.noCost++});
   a.orders=ord.size;a.shipIn=[...ord.values()].reduce((s,v)=>s+v,0);a.shipOut=a.orders*shipCost;
   a.profit=a.saleC-a.feeC+a.shipIn-a.cost-a.shipOut-a.addonCost;a.base=a.saleC+a.shipIn;
   a.prods=Object.values(prod).sort((x,y)=>y.sale-x.sale);return a}
-function storeHtml(m,B){const st=ADMIN.settings||{},a=storeCalc(m),pct=(x,y)=>y?(x/y*100).toFixed(1)+"%":"-";
+function storeHtml(m,B){const st=ADMIN.settings||{},a=storeCalc(m);if(a.unfrozen&&ADMIN.ready&&!(storeHtml.fz||(storeHtml.fz=new Set())).has(m)){storeHtml.fz.add(m);storeFreeze(m,false).catch(()=>{})}const pct=(x,y)=>y?(x/y*100).toFixed(1)+"%":"-";
   const up=`<label class="btn sm" style="cursor:pointer">판매 CSV 올리기<input type="file" id="store-file" accept=".csv,text/csv" hidden></label>`;
   const head=`<div class="sthead" style="margin-top:22px"><h3 class="bh" style="margin:0">스마트스토어 (블러블러)</h3><span class="dim small">결제일 기준 · 취소·반품 제외 · 부가세 포함</span><span class="sp"></span>${up}</div>`;
   if(!a.rows)return head+`<div class="empty"><strong>${+m.slice(5)}월 스토어 판매내역이 아직 없어요</strong>집 PC에서 '블러블러_판매수집'을 실행해서 나온 CSV를 [판매 CSV 올리기]로 올려 주세요.</div>`;
@@ -1752,7 +1754,7 @@ function storeHtml(m,B){const st=ADMIN.settings||{},a=storeCalc(m),pct=(x,y)=>y?
       <div class="kpi"><span>이익 (택배·포장비 전)</span><b class="${a.profit<0?"neg":""}">${won(a.profit)}</b><em>${pct(a.profit,a.base)}${a.noCost?" · 원가 없는 건 제외":""}</em></div>
     </div>
     <div class="stcomb"><b>B2B + 스토어 합계</b><span>매출 <b class="mono">${won(B.sale+a.sale+a.shipIn)}</b></span><span>이익 <b class="mono ${B.margin+a.profit<0?"neg":""}">${won(B.margin+a.profit)}</b></span><span class="dim small">B2B 마진 ${won(B.margin)} + 스토어 이익 ${won(a.profit)} · 택배·포장비 전</span></div>
-    <div class="stset dim small">${a.voided?`취소·반품 ${a.voided}건 제외 · `:""}택배비·쇼핑백·선물박스 비용은 지출에서 한 번에 빼요</div>
+    <div class="stset dim small">${a.voided?`취소·반품 ${a.voided}건 제외 · `:""}택배비·쇼핑백·선물박스 비용은 지출에서 한 번에 빼요 · 원가는 CSV를 올린 날 시세로 고정돼요<button class="btn sm ghost" data-act="store-recost" data-v="${m}">지금 시세로 원가 다시 계산</button></div>
     <h3 class="bh">스토어 상품별 <span class="dim">${a.prods.length}종</span></h3>
     <div class="stable"><div class="strow sthd"><span>상품</span><span class="r">수량</span><span class="r">매출</span><span class="r">수수료</span><span class="r">원가</span><span class="r">이익</span><span class="r">이익률</span></div>
       ${a.prods.map(P=>{const g=P.miss?null:P.sale-P.fee-P.cost;return `<div class="strow"><span><b>${esc(P.p?`${P.p.no} ${P.p.name}${P.p.spec?" "+P.p.spec:""}`:P.nm)}</b>${P.miss?`<span class="warnc small">${P.linked?"상품리스트 원가 없음":"짝짓기 안 된 상품"}</span>`:""}</span><span class="r mono">${P.q.toLocaleString("ko-KR")}</span><span class="r mono">${won(P.sale)}</span><span class="r mono">${won(P.fee)}</span><span class="r mono">${P.miss?"-":won(P.cost)}</span><span class="r mono ${g!==null&&g<0?"neg":""}">${g===null?"-":won(g)}</span><span class="r mono">${g===null?"-":pct(g,P.sale)}</span></div>`}).join("")}
@@ -2418,6 +2420,7 @@ function erpClick(a,el){
     case "erp-today1":erpSetToday([el.dataset.id],false).then(n=>{if(n)toast("오늘 작업에서 뺐어요");render()});break;
     case "erp-backup":erpBackup();break;
     case "erp-settle-xlsx":settleXlsx();break;
+    case "store-recost":{const m=el.dataset.v;if(!erpArmed("recost"+m,`${+m.slice(5)}월 스토어 원가를 지금 시세로 다시 계산할까요? 한 번 더 누르면 바뀌어요`))break;el.disabled=true;storeFreeze(m,true).then(n=>toast(n?`${n}건의 원가를 지금 시세로 바꿨어요`:"바뀐 원가가 없어요")).catch(()=>toast("원가를 바꾸지 못했어요")).finally(()=>{el.disabled=false});break}
     case "erp-settle-m":ui.erp.sm=el.dataset.v;render();break;
     case "erp-st":ui.erp.st=el.dataset.v;render();break;
     case "erp-done":erpQuickDone(el.dataset.id,el.dataset.v,el);break;
