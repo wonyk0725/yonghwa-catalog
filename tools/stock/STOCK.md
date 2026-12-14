@@ -27,6 +27,7 @@
 3. ArtifactData `set`(admin/catalog, file_path=new_catalog.json, if_version=1의 version).
    - 판정: 한 곳이라도 구매 가능 → 구매 가능. 수량은 29CM 최대 구매수량, 카카오에서만 가능하면 1.
    - 새 컬러는 추가하되 콜라보·한정 컬렉션은 제외(merge.py가 처리).
+   - 29CM·카카오 모두 조회 안 됨(X)·판매종료인 상품은 그대로 두지 않고 모든 컬러를 품절(재고 0)로 바꾼다(merge.py가 처리).
 
 ## 4. 공개페이지 반영
 `PUBLISH.md` 절차를 그대로 따른다(커밋 메시지 예: `재고 반영 (스탠리 52종, 12/03)`).

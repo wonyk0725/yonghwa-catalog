@@ -4,7 +4,7 @@
 - 29CM/카카오 중 한 곳이라도 구매 가능하면 구매 가능
 - 수량: 29CM 최대 구매가능 수량, 카카오에서만 구매 가능하면 1
 - 목록에 없던 컬러는 추가(콜라보·한정 컬렉션 이름은 제외)
-- 두 곳 모두에 정보가 없는 상품은 그대로 둔다"""
+- 두 곳 모두 조회 안 됨·판매종료인 상품은 모든 컬러를 품절(재고 0)로 바꾼다"""
 import json, re, sys, datetime, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 cat_path, s29_path, k_path, out_path = sys.argv[1:5]
@@ -54,7 +54,11 @@ for p in data['products']:
         a = {re.sub(r'^\d+(\.\d+)?(ml|L)\s+', '', n): v for n, v in a.items()}
     k = SK.get(p['no'])
     if a is None and k is None:
-        rep.append(f"{p['no']} {p['name']} {p.get('spec','')}: 조회 안 됨(그대로 둠)")
+        chg = [c['n'] for c in (p.get('colors') or []) if c.get('ok')]
+        for c in p.get('colors') or []:
+            c['ok'] = False; c.pop('q', None)
+        p['stockAt'] = today
+        rep.append(f"{p['no']} {p['name']} {p.get('spec','')}: 조회 안 됨·판매종료 → 전체 품절(재고 0)" + (f" · →품절 {', '.join(chg)}" if chg else ''))
         continue
     src = {}
     for n, q in (a or {}).items():
