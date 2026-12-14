@@ -4,7 +4,12 @@
 - 29CM/카카오 중 한 곳이라도 구매 가능하면 구매 가능
 - 수량: 29CM 최대 구매가능 수량, 카카오에서만 구매 가능하면 1
 - 목록에 없던 컬러는 추가(콜라보·한정 컬렉션 이름은 제외)
-- 두 곳 모두 조회 안 됨·판매종료인 상품은 모든 컬러를 품절(재고 0)로 바꾼다"""
+- 결과 표기: X=판매종료 확인, E=조회 실패(결과에 아예 없는 상품도 실패로 본다)
+- 판매종료가 확인된 상품(조회된 곳 모두 X)은 모든 컬러를 품절(재고 0)로 바꾼다
+- 조회 실패(E)가 끼어 있으면 품절로 바꾸지 않는다: 두 곳 다 정보가 없으면 기존 값 유지,
+  한 곳만 조회됐으면 구매가능→품절 전환은 하지 않는다(가능 전환·수량 갱신·새 컬러는 반영)
+- 한 사이트에서 실패가 20%를 넘으면 화면 변경으로 보고 그 사이트 결과는 통째로 쓰지 않는다(경고 출력)"""
+FAIL_LIMIT = 0.2
 import json, re, sys, datetime, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 cat_path, s29_path, k_path, out_path = sys.argv[1:5]
@@ -25,8 +30,8 @@ def read(path):
         if not line.startswith('#'):
             continue
         k, _, rest = line[1:].partition(' ')
-        if rest == 'X' or not rest:
-            out[k] = None; continue
+        if rest in ('X', 'E') or not rest:
+            out[k] = rest or 'E'; continue
         d = {}
         for it in rest.split('|'):
             n, _, v = it.rpartition(' ')
@@ -36,6 +41,16 @@ def read(path):
     return out
 
 S29, SK = read(s29_path), read(k_path)
+warn = []
+def check(name, R, ids):
+    ids = set(ids)
+    fail = [i for i in ids if R.get(i, 'E') == 'E']
+    if ids and len(fail) / len(ids) > FAIL_LIMIT:
+        warn.append(f"⚠ {name} 조회 실패 {len(fail)}/{len(ids)} — 화면이 바뀐 것 같아 {name} 결과는 반영하지 않음(기존 값 유지)")
+        return {}
+    return R
+S29 = check('29CM', S29, [m['p29'] for m in MAP if m.get('p29')])
+SK = check('카카오', SK, [m['no'] for m in MAP if m.get('kakao')])
 doc = json.load(open(cat_path))
 data = doc.get('data', doc)
 by_no = {m['no']: m for m in MAP}
@@ -45,20 +60,27 @@ for p in data['products']:
     m = by_no.get(p.get('no'))
     if not m:
         continue
-    a = S29.get(m['p29']) if m.get('p29') else None
+    a = S29.get(m['p29'], 'E') if m.get('p29') else None
+    k = SK.get(p['no'], 'E') if m.get('kakao') else None
+    states = [x for x in (a, k) if x is not None]
+    failed = 'E' in states
+    a = a if isinstance(a, dict) else None
+    k = k if isinstance(k, dict) else None
     if a is not None:
         a = {re.sub(r'^(\d+)m\s', r'\1ml ', n): v for n, v in a.items()}
     if a is not None and m.get('size'):
         a = {re.sub(r'^\d+(\.\d+)?(ml|L)\s+', '', n): v for n, v in a.items() if n.startswith(m['size'] + ' ')}
     elif a is not None:
         a = {re.sub(r'^\d+(\.\d+)?(ml|L)\s+', '', n): v for n, v in a.items()}
-    k = SK.get(p['no'])
     if a is None and k is None:
+        if failed or not states:
+            rep.append(f"{p['no']} {p['name']} {p.get('spec','')}: 조회 실패 → 기존 값 유지")
+            continue
         chg = [c['n'] for c in (p.get('colors') or []) if c.get('ok')]
         for c in p.get('colors') or []:
             c['ok'] = False; c.pop('q', None)
         p['stockAt'] = today
-        rep.append(f"{p['no']} {p['name']} {p.get('spec','')}: 조회 안 됨·판매종료 → 전체 품절(재고 0)" + (f" · →품절 {', '.join(chg)}" if chg else ''))
+        rep.append(f"{p['no']} {p['name']} {p.get('spec','')}: 판매종료 확인 → 전체 품절(재고 0)" + (f" · →품절 {', '.join(chg)}" if chg else ''))
         continue
     src = {}
     for n, q in (a or {}).items():
@@ -76,10 +98,13 @@ for p in data['products']:
         elif aok or kok: c['q'] = 1
         else: c.pop('q', None)
     for kk, c in byk.items():
-        old = c['ok']
+        old, oldq = c['ok'], c.get('q')
         s = src.get(kk)
         if s: apply(c, s)
-        else: c['ok'] = False; c.pop('q', None)
+        elif not failed: c['ok'] = False; c.pop('q', None)
+        if failed and old and not c['ok']:  # 한 곳이 실패했으면 그곳에서 팔 수도 있으니 품절로 바꾸지 않는다
+            c['ok'] = True
+            if oldq is not None: c['q'] = oldq
         if old != c['ok']:
             chg.append(('→가능 ' if c['ok'] else '→품절 ') + c['n'])
     for kk, s in src.items():
@@ -89,7 +114,7 @@ for p in data['products']:
     p['colors'] = E
     p['stockAt'] = today
     okn = sum(1 for c in E if c['ok'])
-    rep.append(f"{p['no']} {p['name']} {p.get('spec','')}: 구매가능 {okn}/{len(E)}" + (f" · 새 컬러 {', '.join(new)}" if new else '') + (f" · 변경 {', '.join(chg)}" if chg else ''))
+    rep.append(f"{p['no']} {p['name']} {p.get('spec','')}: 구매가능 {okn}/{len(E)}" + (" · 한 곳 조회 실패(품절 전환 보류)" if failed else '') + (f" · 새 컬러 {', '.join(new)}" if new else '') + (f" · 변경 {', '.join(chg)}" if chg else ''))
 data['updatedAt'] = today
 json.dump({'at': datetime.datetime.now(datetime.timezone.utc).isoformat(), 'data': data}, open(out_path, 'w'), ensure_ascii=False)
-print('\n'.join(rep))
+print('\n'.join(warn + rep))
